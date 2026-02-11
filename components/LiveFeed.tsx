@@ -40,7 +40,7 @@ export function LiveFeed({ appreciations, onDelete, optimisticItem }: LiveFeedPr
   };
 
   const allItems = optimisticItem
-    ? [{ id: 'optimistic', ...optimisticItem, created_at: undefined, user_id: '' }, ...appreciations]
+    ? [{ id: 'optimistic', ...optimisticItem, user_id: '' }, ...appreciations]
     : appreciations;
 
   return (
@@ -106,7 +106,7 @@ export function LiveFeed({ appreciations, onDelete, optimisticItem }: LiveFeedPr
                     {/* Time */}
                     <div className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
                       <Clock size={12} />
-                      {formatDate(item.created_at)}
+                      {item.id === 'optimistic' ? 'Just now' : formatDate(undefined)}
                     </div>
                   </div>
                 </div>

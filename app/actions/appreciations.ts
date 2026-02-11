@@ -9,6 +9,7 @@ export interface Appreciation {
     content: string;
     rating: number;
     category: string | null;
+    image_url: string | null;
     created_at?: string;
 }
 
@@ -27,6 +28,7 @@ export async function createAppreciation(data: {
     content: string;
     rating: number;
     category?: string;
+    imageUrl?: string;
 }): Promise<AppreciationResult> {
     if (!data.userId?.trim()) {
         return { success: false, error: 'User ID is required' };
@@ -48,6 +50,7 @@ export async function createAppreciation(data: {
                 content: data.content.trim(),
                 rating: data.rating,
                 category: data.category || null,
+                image_url: data.imageUrl || null,
             })
             .select()
             .single();
@@ -80,7 +83,7 @@ export async function getAppreciations(userId: string): Promise<AppreciationResu
             .from('appreciations')
             .select('*')
             .eq('user_id', userId)
-            .order('created_at', { ascending: false });
+            .order('id', { ascending: false });
 
         if (error) {
             console.error('Error fetching appreciations:', error);
