@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { Heart, User, Mail, Sparkles, ArrowRight } from 'lucide-react';
 import { registerOrRetrieveCouple } from '@/app/actions/register';
 
-interface RegisterModeProps {}
+
 
 interface FormData {
   senderName: string;

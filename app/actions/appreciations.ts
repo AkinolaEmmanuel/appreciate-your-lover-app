@@ -1,7 +1,8 @@
 'use server';
 
-import { supabase } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 import { revalidatePath } from 'next/cache';
+import { AppreciationSchema } from '@/lib/schemas';
 
 export interface Appreciation {
     id: string;
@@ -34,23 +35,38 @@ export async function createAppreciation(data: {
         return { success: false, error: 'User ID is required' };
     }
 
-    if (!data.content?.trim()) {
-        return { success: false, error: 'Content is required' };
+    const validation = AppreciationSchema.safeParse(data);
+
+    if (!validation.success) {
+        return { success: false, error: validation.error.issues[0].message };
     }
 
-    if (data.rating < 1 || data.rating > 10) {
-        return { success: false, error: 'Rating must be between 1 and 10' };
-    }
+    const { content, rating, category, imageUrl } = validation.data;
 
     try {
-        const { data: appreciation, error } = await supabase
+        // Enforce max appreciations limit (e.g., 50) to prevent spam
+        const { count, error: countError } = await supabaseAdmin
+            .from('appreciations')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', data.userId);
+
+        if (countError) {
+            console.error('Error checking appreciation count:', countError);
+            return { success: false, error: 'Failed to check limit.' };
+        }
+
+        if (count !== null && count >= 50) {
+            return { success: false, error: 'You cannot add more than 50 love notes.' };
+        }
+
+        const { data: appreciation, error } = await supabaseAdmin
             .from('appreciations')
             .insert({
                 user_id: data.userId,
-                content: data.content.trim(),
-                rating: data.rating,
-                category: data.category || null,
-                image_url: data.imageUrl || null,
+                content,
+                rating,
+                category: category || null,
+                image_url: imageUrl || null,
             })
             .select()
             .single();
@@ -60,7 +76,6 @@ export async function createAppreciation(data: {
             return { success: false, error: 'Failed to save your love note. Please try again.' };
         }
 
-        // Revalidate the love page to show new appreciation
         revalidatePath(`/love/${data.userId}`);
 
         return { success: true, appreciation };
@@ -79,7 +94,7 @@ export async function getAppreciations(userId: string): Promise<AppreciationResu
     }
 
     try {
-        const { data: appreciations, error } = await supabase
+        const { data: appreciations, error } = await supabaseAdmin
             .from('appreciations')
             .select('*')
             .eq('user_id', userId)
@@ -111,25 +126,16 @@ export async function updateAppreciation(data: {
         return { success: false, error: 'Appreciation ID is required' };
     }
 
+    // Construct updates object
     const updates: Partial<Appreciation> = {};
 
-    if (data.content !== undefined) {
-        updates.content = data.content.trim();
-    }
-
-    if (data.rating !== undefined) {
-        if (data.rating < 1 || data.rating > 10) {
-            return { success: false, error: 'Rating must be between 1 and 10' };
-        }
-        updates.rating = data.rating;
-    }
-
-    if (data.category !== undefined) {
-        updates.category = data.category;
-    }
+    // Partial validation could be done here if needed
+    if (data.content !== undefined) updates.content = data.content.trim();
+    if (data.rating !== undefined) updates.rating = data.rating;
+    if (data.category !== undefined) updates.category = data.category;
 
     try {
-        const { data: appreciation, error } = await supabase
+        const { data: appreciation, error } = await supabaseAdmin
             .from('appreciations')
             .update(updates)
             .eq('id', data.id)
@@ -163,7 +169,7 @@ export async function deleteAppreciation(data: {
     }
 
     try {
-        const { error } = await supabase
+        const { error } = await supabaseAdmin
             .from('appreciations')
             .delete()
             .eq('id', data.id)

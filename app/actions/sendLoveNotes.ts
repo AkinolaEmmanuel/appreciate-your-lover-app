@@ -1,7 +1,7 @@
 'use server';
 
 import { Resend } from 'resend';
-import { supabase } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -16,7 +16,7 @@ interface SendResult {
 export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
     try {
         // Get user data
-        const { data: user, error: userError } = await supabase
+        const { data: user, error: userError } = await supabaseAdmin
             .from('users')
             .select('*')
             .eq('id', userId)
@@ -27,7 +27,7 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
         }
 
         // Get appreciations
-        const { data: appreciations, error: appError } = await supabase
+        const { data: appreciations, error: appError } = await supabaseAdmin
             .from('appreciations')
             .select('*')
             .eq('user_id', userId)
@@ -37,8 +37,10 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
             return { success: false, error: 'No love notes found to send.' };
         }
 
-        const appUrl = process.env.APP_URL || 'http://localhost:3000';
-        const viewLink = `${appUrl}/love/${userId}?view=receive`;
+        const appUrl = process.env.APP_URL;
+        if (!appUrl) console.warn('APP_URL is missing in environment variables');
+
+        const viewLink = `${appUrl || 'http://localhost:3000'}/love/${userId}?view=receive`;
 
         // Build email HTML
         const emailHtml = `
@@ -106,7 +108,7 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
 
         // Send email via Resend
         const { error: sendError } = await resend.emails.send({
-            from: 'AppreciateYourLover <onboarding@resend.dev>',
+            from: 'Appreciate Your Lover <no-reply@appreciate.click>',
             to: user.lover_email,
             subject: `💕 ${user.sender_name} has love notes for you!`,
             html: emailHtml,
@@ -118,7 +120,7 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
         }
 
         // Mark as sent in database
-        await supabase
+        await supabaseAdmin
             .from('users')
             .update({ is_sent: true })
             .eq('id', userId);
@@ -137,7 +139,7 @@ export async function scheduleLoveNotes(userId: string): Promise<SendResult> {
     try {
         const valentinesDate = '2026-02-14T08:00:00Z';
 
-        const { error } = await supabase
+        const { error } = await supabaseAdmin
             .from('users')
             .update({ scheduled_for: valentinesDate })
             .eq('id', userId);

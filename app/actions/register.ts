@@ -1,6 +1,7 @@
 'use server';
 
-import { supabase, User } from '@/lib/supabase';
+import { User } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 import { generateCoupleId, validateLoverData } from '@/lib/generateCoupleId';
 
 export interface RegisterResult {
@@ -42,7 +43,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
 
     try {
         // First, check if this couple already exists
-        const { data: existingUser, error: fetchError } = await supabase
+        const { data: existingUser, error: fetchError } = await supabaseAdmin
             .from('users')
             .select('*')
             .eq('id', coupleId)
@@ -60,7 +61,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
 
         // If not found (PGRST116), create a new user
         if (fetchError?.code === 'PGRST116') {
-            const { data: newUser, error: insertError } = await supabase
+            const { data: newUser, error: insertError } = await supabaseAdmin
                 .from('users')
                 .insert({
                     id: coupleId,
@@ -76,7 +77,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
                 .single();
 
             if (insertError) {
-                console.error('Error creating couple:', insertError);
+                console.error('Error creating couple:', JSON.stringify(insertError, null, 2));
                 return { success: false, error: 'Failed to create your love link. Please try again.' };
             }
 
@@ -109,7 +110,7 @@ export async function loginByEmail(email: string): Promise<RegisterResult> {
     }
 
     try {
-        const { data: users, error } = await supabase
+        const { data: users, error } = await supabaseAdmin
             .from('users')
             .select('*')
             .or(`sender_email.eq.${normalizedEmail},lover_email.eq.${normalizedEmail}`)

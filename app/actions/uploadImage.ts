@@ -1,6 +1,6 @@
 'use server';
 
-import { supabase } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 import { nanoid } from 'nanoid';
 
 export interface UploadResult {
@@ -47,7 +47,7 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
         const fileBuffer = new Uint8Array(arrayBuffer);
 
         // Upload to Supabase Storage
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabaseAdmin.storage
             .from('love-images')
             .upload(fileName, fileBuffer, {
                 contentType: file.type,
@@ -60,7 +60,7 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
         }
 
         // Get the public URL
-        const { data: publicUrlData } = supabase.storage
+        const { data: publicUrlData } = supabaseAdmin.storage
             .from('love-images')
             .getPublicUrl(fileName);
 

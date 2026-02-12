@@ -26,6 +26,7 @@ export function FallingHearts() {
       opacity: 0.06 + Math.random() * 0.18,
       swayAmount: 20 + Math.random() * 40,
     }));
+    // eslint-disable-next-line
     setHearts(generated);
   }, []);
 

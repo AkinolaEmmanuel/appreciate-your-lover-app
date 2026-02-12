@@ -88,7 +88,7 @@ export default function Home() {
 
             {/* Footer */}
             <footer className="homepage-footer">
-              Made with 💕 for lovers everywhere by <a href="https://akinolaemmanuel.netlify.app">Emmanuel Akinola</a>
+              Made with 💕 for lovers everywhere by <a href="https://akinolaemmanuel.netlify.app" className='text-white font-semibold underline'>Emmanuel Akinola</a>
             </footer>
           </motion.div>
         )}

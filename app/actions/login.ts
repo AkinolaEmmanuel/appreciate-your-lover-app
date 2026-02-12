@@ -1,6 +1,6 @@
 'use server';
 
-import { supabase } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export interface LoginResult {
     success: boolean;
@@ -12,7 +12,7 @@ export async function loginByEmail(email: string): Promise<LoginResult> {
     const normalizedEmail = email.toLowerCase().trim();
 
     // Check if email exists as sender or lover
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
         .from('users')
         .select('id')
         .or(`sender_email.eq.${normalizedEmail},lover_email.eq.${normalizedEmail}`)

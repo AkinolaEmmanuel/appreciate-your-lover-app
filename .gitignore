@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+
+*.sql
+fix_permissions.sql
+secure_permissions.sql
+supabase_schema.sql

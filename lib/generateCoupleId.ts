@@ -1,8 +1,4 @@
-import { customAlphabet } from 'nanoid';
 
-// Create a custom alphabet for URL-friendly, readable IDs
-// Using lowercase letters and numbers, excluding confusing characters (0, o, l, 1)
-const nanoid = customAlphabet('23456789abcdefghjkmnpqrstuvwxyz', 8);
 
 /**
  * Generates a DETERMINISTIC couple ID based on both lovers' emails.

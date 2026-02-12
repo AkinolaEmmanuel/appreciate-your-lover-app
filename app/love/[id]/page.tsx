@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { cookies } from 'next/headers';
 import { supabase } from '@/lib/supabase';
 import { getAppreciations } from '@/app/actions/appreciations';
 import { DashboardClient } from './DashboardClient';
@@ -14,7 +13,7 @@ export default async function LoveDashboard({ params, searchParams }: PageProps)
   const { id } = await params;
   const { view } = await searchParams;
 
-  // Verify the couple exists in the database
+  // Verify user/couple exists
   const { data: user, error } = await supabase
     .from('users')
     .select('*')
@@ -25,25 +24,14 @@ export default async function LoveDashboard({ params, searchParams }: PageProps)
     notFound();
   }
 
-  // Fetch existing appreciations
-  const { appreciations } = await getAppreciations(id);
+  // Fetch initial appreciations
+  const { appreciations } = await getAppreciations(user.id);
 
-  // If view=wrapped or view=receive, show the receiver experience
-  // This is what the lover sees when they click the email link
+  // If view mode is 'receive' (e.g. from email link), show ReceiverView
   if (view === 'wrapped' || view === 'receive') {
-    return (
-      <ReceiverView 
-        user={user} 
-        appreciations={appreciations || []} 
-      />
-    );
+    return <ReceiverView user={user} appreciations={appreciations || []} />;
   }
 
-  // Default: show the dashboard for creating appreciations
-  return (
-    <DashboardClient 
-      user={user} 
-      initialAppreciations={appreciations || []} 
-    />
-  );
+  // Otherwise show Dashboard (adding mode)
+  return <DashboardClient user={user} initialAppreciations={appreciations || []} />;
 }

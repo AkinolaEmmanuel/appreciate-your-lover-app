@@ -1,313 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, Send, ChevronDown, ExternalLink, X, Sparkles, Check } from 'lucide-react';
+import { Heart, Send, ChevronDown, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import { User } from '@/lib/supabase';
 import { Appreciation } from '@/app/actions/appreciations';
 import { CATEGORY_INFO, Category } from '@/data/catalogue';
-import { createReturnMessage } from '@/app/actions/returnMessage';
-import { uploadImage } from '@/app/actions/uploadImage';
 import { useReceiverStore } from '@/store/receiverStore';
+import { Confetti } from '@/components/ui/Confetti';
+import { ReturnMessageModal } from '@/components/modals/ReturnMessageModal';
+
+import { calculateStats } from '@/lib/utils';
 
 interface ReceiverViewProps {
   user: User;
   appreciations: Appreciation[];
-}
-
-// Confetti component
-function Confetti() {
-  const [pieces, setPieces] = useState<Array<{
-    id: number;
-    left: string;
-    delay: number;
-    color: string;
-    size: number;
-  }>>([]);
-
-  useEffect(() => {
-    const generated = Array.from({ length: 50 }, (_, i) => ({
-      id: i,
-      left: `${Math.random() * 100}%`,
-      delay: Math.random() * 2,
-      color: ['#E91E63', '#FF4081', '#FF80AB', '#FFD700', '#FF6B6B'][Math.floor(Math.random() * 5)],
-      size: 8 + Math.random() * 8,
-    }));
-    setPieces(generated);
-  }, []);
-
-  if (pieces.length === 0) return null;
-
-  return (
-    <div className="confetti-container">
-      {pieces.map((c) => (
-        <motion.div
-          key={c.id}
-          initial={{ y: -20, opacity: 1, rotate: 0 }}
-          animate={{ y: '100vh', opacity: 0, rotate: 720 }}
-          transition={{ duration: 3 + Math.random() * 2, delay: c.delay, ease: 'linear' }}
-          style={{
-            position: 'absolute',
-            left: c.left,
-            width: c.size,
-            height: c.size,
-            background: c.color,
-            borderRadius: '2px',
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// Heart Rating Component
-function HeartRating({
-  value,
-  onChange,
-  max = 10
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  max?: number;
-}) {
-  return (
-    <div className="heart-rating-row">
-      {Array.from({ length: max }, (_, i) => (
-        <motion.button
-          key={i}
-          type="button"
-          onClick={() => onChange(i + 1)}
-          whileHover={{ scale: 1.25 }}
-          whileTap={{ scale: 0.9 }}
-          className="heart-button"
-        >
-          <Heart
-            size={22}
-            fill={i < value ? '#E91E63' : 'transparent'}
-            color={i < value ? '#E91E63' : '#333333'}
-          />
-        </motion.button>
-      ))}
-    </div>
-  );
-}
-
-// Return Message Modal
-function ReturnMessageModal({
-  isOpen,
-  onClose,
-  user,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  user: User;
-}) {
-  const {
-    returnMessageContent,
-    returnMessageRating,
-    returnMessageCategory,
-    returnMessageImage,
-    returnMessageImagePreview,
-    returnMessageStatus,
-    isSendingReturnMessage,
-    setReturnMessageDraft,
-    setReturnMessageImage,
-    setReturnMessageStatus,
-    setIsSendingReturnMessage,
-    resetReturnMessage
-  } = useReceiverStore();
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      alert('Only JPEG, PNG, GIF, and WebP images are allowed');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File is too large. Maximum size is 5MB.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (ev) => setReturnMessageImage(file, ev.target?.result as string);
-    reader.readAsDataURL(file);
-  };
-
-  const removeImage = () => {
-    setReturnMessageImage(null, null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const handleSend = async () => {
-    if (!returnMessageContent.trim()) return;
-    setIsSendingReturnMessage(true);
-    setReturnMessageStatus('idle');
-
-    try {
-      let imageUrl: string | undefined;
-
-      if (returnMessageImage) {
-        const formData = new FormData();
-        formData.append('file', returnMessageImage);
-        formData.append('userId', user.id);
-        const uploadResult = await uploadImage(formData);
-        if (uploadResult.success && uploadResult.url) {
-          imageUrl = uploadResult.url;
-        }
-      }
-
-      const result = await createReturnMessage({
-        userId: user.id,
-        content: returnMessageContent.trim(),
-        rating: returnMessageRating,
-        category: returnMessageCategory || undefined,
-        imageUrl,
-      });
-
-      if (result.success) {
-        setReturnMessageStatus('success');
-        setTimeout(() => {
-          onClose();
-          resetReturnMessage();
-        }, 1500);
-      } else {
-        setReturnMessageStatus('error');
-      }
-    } catch {
-      setReturnMessageStatus('error');
-    } finally {
-      setIsSendingReturnMessage(false);
-    }
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="modal-overlay"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="return-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="return-modal-header">
-          <div className="return-modal-title-group">
-            <Heart size={22} fill="#E91E63" color="#E91E63" />
-            <h2 className="return-modal-title">Write a Love Note Back</h2>
-          </div>
-          <button onClick={onClose} className="btn-ghost return-modal-close">
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="return-modal-body">
-          <p className="return-modal-subtitle">
-            Tell <span className="text-rose">{user.sender_name}</span> something you appreciate about them 💕
-          </p>
-
-          <textarea
-            value={returnMessageContent}
-            onChange={(e) => setReturnMessageDraft({ content: e.target.value })}
-            placeholder="I appreciate you because..."
-            className="input return-modal-textarea"
-            maxLength={1000}
-          />
-
-          <div style={{ marginBottom: '16px' }}>
-             <HeartRating value={returnMessageRating} onChange={(r) => setReturnMessageDraft({ rating: r })} />
-          </div>
-          
-           {/* Image Upload */}
-            <div style={{ marginBottom: '16px' }}>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp"
-                onChange={handleImageSelect}
-                className="hidden-file-input"
-                id="return-image-upload"
-              />
-               {!returnMessageImagePreview ? (
-                <button 
-                  className="btn-ghost" 
-                  style={{fontSize: '13px', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: '8px'}}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  📸 Add Photo
-                </button>
-              ) : (
-                <div className="image-preview-wrapper" style={{ marginTop: '8px' }}>
-                  <img src={returnMessageImagePreview} alt="Preview" className="image-preview" />
-                  <button
-                    type="button"
-                    onClick={removeImage}
-                    className="image-remove-btn"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
-            </div>
-
-          {returnMessageStatus === 'success' ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="return-modal-success"
-            >
-              <Check size={20} />
-              <span>Love note sent! 💌</span>
-            </motion.div>
-          ) : (
-            <div className="return-modal-actions">
-              <motion.button
-                onClick={handleSend}
-                disabled={!returnMessageContent.trim() || isSendingReturnMessage}
-                className="hero-cta return-modal-send"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                {isSendingReturnMessage ? (
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                  >
-                    <Sparkles size={18} />
-                  </motion.div>
-                ) : (
-                  <Send size={18} />
-                )}
-                {isSendingReturnMessage ? 'Sending...' : 'Send Love Note'}
-              </motion.button>
-            </div>
-          )}
-
-          {returnMessageStatus === 'error' && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="form-error"
-              style={{ marginTop: '12px' }}
-            >
-              Failed to send. Please try again.
-            </motion.p>
-          )}
-        </div>
-      </motion.div>
-    </motion.div>
-  );
 }
 
 export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
@@ -323,8 +31,7 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
     resetReceiverState
   } = useReceiverStore();
 
-  const totalRating = appreciations.reduce((sum, a) => sum + (a.rating || 0), 0);
-  const avgRating = appreciations.length > 0 ? (totalRating / appreciations.length).toFixed(1) : '0';
+  const { totalRating, avgRating } = calculateStats(appreciations);
 
   useEffect(() => {
     // Reset on mount/unmount to ensure fresh state
@@ -468,6 +175,7 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
                 >
                   {appreciations[currentIndex].image_url && (
                     <div className="reveal-card-image-wrapper">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={appreciations[currentIndex].image_url!}
                         alt="Love note"
@@ -546,7 +254,7 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
                 </div>
                 <div className="stat-divider" />
                 <div className="complete-stat">
-                  <p className="complete-stat-number stat-pink">{avgRating}/10</p>
+                  <p className="complete-stat-number stat-pink">{avgRating}</p>
                   <p className="complete-stat-label">Avg Rating</p>
                 </div>
                 <div className="stat-divider" />
@@ -573,15 +281,19 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
                   Send a Return Message
                 </motion.button>
 
-                <motion.a
+                <Link
                   href="/"
                   className="btn-secondary complete-secondary"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
                 >
-                  <ExternalLink size={18} />
-                  Create Your Own Love Notes
-                </motion.a>
+                  <motion.div
+                     style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                     whileHover={{ scale: 1.03 }}
+                     whileTap={{ scale: 0.97 }}
+                  >
+                    <ExternalLink size={18} />
+                    Create Your Own Love Notes
+                  </motion.div>
+                </Link>
               </motion.div>
 
               <motion.p

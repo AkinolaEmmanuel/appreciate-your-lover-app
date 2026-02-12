@@ -1,8 +1,9 @@
 'use server';
 
-import { supabase } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 import { Resend } from 'resend';
 import { Appreciation } from '@/app/actions/appreciations';
+import { ReturnMessageSchema } from '@/lib/schemas';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -26,13 +27,17 @@ export async function createReturnMessage(data: {
         return { success: false, error: 'User ID is required' };
     }
 
-    if (!data.content?.trim()) {
-        return { success: false, error: 'Content is required' };
+    const validation = ReturnMessageSchema.safeParse(data);
+
+    if (!validation.success) {
+        return { success: false, error: validation.error.issues[0].message };
     }
+
+    const { content, rating, imageUrl } = validation.data;
 
     try {
         // Get user data for email notifications
-        const { data: user, error: userError } = await supabase
+        const { data: user, error: userError } = await supabaseAdmin
             .from('users')
             .select('*')
             .eq('id', data.userId)
@@ -43,14 +48,14 @@ export async function createReturnMessage(data: {
         }
 
         // Insert into return_messages table
-        const { data: newMessage, error: insertError } = await supabase
+        const { data: newMessage, error: insertError } = await supabaseAdmin
             .from('return_messages')
             .insert({
                 user_id: data.userId,
-                content: data.content.trim(),
-                rating: data.rating,
+                content: content,
+                rating: rating,
                 category: data.category || null,
-                image_url: data.imageUrl || null,
+                image_url: imageUrl || null,
             })
             .select()
             .single();
@@ -60,14 +65,12 @@ export async function createReturnMessage(data: {
             return { success: false, error: 'Failed to save your message.' };
         }
 
-        // Send email notification (debounced or on first message?)
-        // For now, let's keep it simple and notify on every message,
-        // but typically you'd want to batch these or notify only on the first one of the session.
-        // I will implement a check to see if we already notified recently to avoid spam if desired,
-        // but for MVP, let's just send the notification.
-
-        const appUrl = process.env.APP_URL || 'http://localhost:3000';
-        const dashboardLink = `${appUrl}/love/${data.userId}`;
+        const appUrl = process.env.APP_URL;
+        if (!appUrl) {
+            console.error('APP_URL is missing in environment variables');
+            // We proceed but links might be broken if not handled, or we can fallback to localhost for dev
+        }
+        const dashboardLink = `${appUrl || 'http://localhost:3000'}/love/${data.userId}`;
 
         const emailHtml = `
 <!DOCTYPE html>
@@ -77,7 +80,7 @@ export async function createReturnMessage(data: {
     <h1 style="color:#E91E63; margin-top:0;">New Love Note! 💌</h1>
     <p><strong>${user.lover_name}</strong> sent you a return appreciation:</p>
     <div style="background:#000; padding:15px; border-radius:8px; border-left:4px solid #E91E63; margin:20px 0;">
-      <p style="margin:0; font-style:italic;">"${data.content}"</p>
+      <p style="margin:0; font-style:italic;">"${content}"</p>
     </div>
     <a href="${dashboardLink}" style="display:inline-block; background:#E91E63; color:#fff; text-decoration:none; padding:12px 24px; border-radius:30px; font-weight:bold;">
       View on Dashboard
@@ -87,11 +90,15 @@ export async function createReturnMessage(data: {
 </html>`;
 
         await resend.emails.send({
-            from: 'AppreciateYourLover <onboarding@resend.dev>',
+            from: 'Appreciate Your Lover <no-reply@appreciate.click>',
             to: user.sender_email,
             subject: `💌 ${user.lover_name} sent you a love note!`,
             html: emailHtml,
         });
+
+        // We don't need revalidatePath here strictly if fetched via React Query and invalidated,
+        // but it doesn't hurt for initial load consistency.
+        // revalidatePath(`/love/${data.userId}`); 
 
         return { success: true, message: newMessage };
     } catch (error) {
@@ -103,9 +110,9 @@ export async function createReturnMessage(data: {
 /**
  * Get return messages for a user (couple)
  */
-export async function getReturnMessages(userId: string) {
+export async function getReturnMessages(userId: string): Promise<{ success: boolean; messages: Appreciation[], error?: string }> {
     try {
-        const { data: messages, error } = await supabase
+        const { data: messages, error } = await supabaseAdmin
             .from('return_messages')
             .select('*')
             .eq('user_id', userId)
