@@ -25,9 +25,10 @@ import { decryptContent } from '@/lib/encryption';
 interface DashboardClientProps {
   user: User;
   initialAppreciations: Appreciation[];
+  hasKeyBlob: boolean;
 }
 
-export function DashboardClient({ user, initialAppreciations }: DashboardClientProps) {
+export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: DashboardClientProps) {
   // UI State from store
   const {
     isAddingOpen,
@@ -52,6 +53,14 @@ export function DashboardClient({ user, initialAppreciations }: DashboardClientP
   const [unlockError, setUnlockError] = useState('');
 
   useEffect(() => {
+    // Legacy users without encryption — skip unlock entirely
+    if (!hasKeyBlob) {
+      setDecryptedInitial(initialAppreciations);
+      setEncryptionKey(null);
+      setIsUnlocking(false);
+      return;
+    }
+
     // Read key from sessionStorage (set during login)
     const storedKey = typeof window !== 'undefined'
       ? sessionStorage.getItem(`key_${user.id}`)

@@ -37,9 +37,9 @@ export default async function LoveDashboard({ params, searchParams }: PageProps)
 
   // If view mode is 'receive' (e.g. from email link), show ReceiverView
   if (view === 'wrapped' || view === 'receive') {
-    return <ReceiverView user={user} appreciations={appreciations || []} />;
+    return <ReceiverView user={user} appreciations={appreciations || []} hasKeyBlob={!!user.key_blob} />;
   }
 
   // Otherwise show Dashboard (adding mode)
-  return <DashboardClient user={user} initialAppreciations={appreciations || []} />;
+  return <DashboardClient user={user} initialAppreciations={appreciations || []} hasKeyBlob={!!user.key_blob} />;
 }

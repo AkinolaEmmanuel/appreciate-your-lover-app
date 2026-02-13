@@ -237,6 +237,18 @@ export function LoginMode({ onRegister }: LoginModeProps) {
               <p style={{ color: '#666', fontSize: '12px', textAlign: 'center', marginTop: '8px' }}>
                 We verify both emails match to confirm your identity
               </p>
+
+              {/* Recovery Option */}
+              <button
+                type="button"
+                onClick={handleRecovery}
+                disabled={isSendingRecovery}
+                className="btn-ghost"
+                style={{ width: '100%', fontSize: '13px', marginTop: '4px', justifyContent: 'center', gap: '6px', display: 'flex', alignItems: 'center' }}
+              >
+                <Send size={14} />
+                {isSendingRecovery ? 'Sending...' : 'Forgot key or didn\'t receive one? Email me'}
+              </button>
             </motion.form>
           ) : (
             <motion.form

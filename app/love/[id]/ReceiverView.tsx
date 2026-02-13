@@ -16,9 +16,10 @@ import { calculateStats } from '@/lib/utils';
 interface ReceiverViewProps {
   user: User;
   appreciations: Appreciation[];
+  hasKeyBlob: boolean;
 }
 
-export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
+export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewProps) {
   const {
     stage,
     currentIndex,
@@ -64,6 +65,14 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
   };
 
   useEffect(() => {
+    // Legacy users without encryption — skip unlock, show notes directly
+    if (!hasKeyBlob) {
+      setDecryptedAppreciations(appreciations);
+      setIsLocked(false);
+      setIsUnlocking(false);
+      return;
+    }
+
     // Read key from sessionStorage (set during login)
     const storedKey = typeof window !== 'undefined'
       ? sessionStorage.getItem(`key_${user.id}`)

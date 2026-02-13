@@ -6,8 +6,28 @@ import { generateCoupleId, validateLoverData } from '@/lib/generateCoupleId';
 import { wrapUserKey, unwrapUserKey } from '@/lib/server-utils';
 import { escapeHtml } from '@/lib/escapeHtml';
 import { Resend } from 'resend';
+import crypto from 'node:crypto';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+
+/** Generate a 256-bit AES key (server-side equivalent of client generateEncryptionKey) */
+function generateServerKey(): string {
+    return crypto.randomBytes(32).toString('base64url');
+}
+
+/**
+ * For legacy users without a key_blob, generates a new key, wraps it,
+ * and stores it in the database. Returns the plaintext key.
+ */
+async function upgradeToEncryption(userId: string): Promise<string> {
+    const newKey = generateServerKey();
+    const wrapped = wrapUserKey(newKey);
+    await supabaseAdmin
+        .from('users')
+        .update({ key_blob: wrapped })
+        .eq('id', userId);
+    return newKey;
+}
 
 export interface RegisterResult {
     success: boolean;
@@ -156,11 +176,14 @@ export async function loginByEmail(email: string, skipEmail: boolean = false): P
             };
         }
 
-        // Decrypt key for email recovery
+        // Decrypt key for email recovery — or generate one for legacy users
         let decryptedKey = '';
         if (user.key_blob) {
             const unwrapped = unwrapUserKey(user.key_blob);
             if (unwrapped) decryptedKey = unwrapped;
+        } else {
+            // Legacy user — upgrade them to encryption
+            decryptedKey = await upgradeToEncryption(user.id);
         }
 
         const appUrl = process.env.APP_URL || 'http://localhost:3000';
@@ -265,15 +288,14 @@ export async function loginByBothEmails(
 
         const user = users[0];
 
-        // Decrypt the key
+        // Decrypt the key — or generate one for legacy users
         let decryptedKey: string | undefined;
         if (user.key_blob) {
             const unwrapped = unwrapUserKey(user.key_blob);
             if (unwrapped) decryptedKey = unwrapped;
-        }
-
-        if (!decryptedKey) {
-            return { success: false, error: 'Could not recover encryption key. Please contact support.' };
+        } else {
+            // Legacy user — upgrade them to encryption
+            decryptedKey = await upgradeToEncryption(user.id);
         }
 
         return {
