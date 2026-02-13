@@ -2,6 +2,8 @@
 
 import { Resend } from 'resend';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { unwrapUserKey } from '@/lib/server-utils';
+import { escapeHtml } from '@/lib/escapeHtml';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -37,10 +39,22 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
             return { success: false, error: 'No love notes found to send.' };
         }
 
+        // Decrypt key if exists
+        let decryptedKey = '';
+        if (user.key_blob) {
+            const unwrapped = unwrapUserKey(user.key_blob);
+            if (unwrapped) decryptedKey = unwrapped;
+        }
+
         const appUrl = process.env.APP_URL;
         if (!appUrl) console.warn('APP_URL is missing in environment variables');
 
+        // Clean link without key
         const viewLink = `${appUrl || 'http://localhost:3000'}/love/${userId}?view=receive`;
+
+        // Sanitize names for HTML
+        const safeSenderName = escapeHtml(user.sender_name);
+        const safeLoverName = escapeHtml(user.lover_name);
 
         // Build email HTML
         const emailHtml = `
@@ -60,16 +74,28 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
                         <td style="padding:40px 32px 24px;text-align:center;">
                             <div style="font-size:48px;margin-bottom:16px;">💕</div>
                             <h1 style="color:#ffffff;font-size:28px;font-weight:800;margin:0 0 8px;">You Have Love Notes!</h1>
-                            <p style="color:#999999;font-size:15px;margin:0;">From ${user.sender_name}</p>
+                            <p style="color:#999999;font-size:15px;margin:0;">From ${safeSenderName}</p>
                         </td>
                     </tr>
                     <!-- Message -->
                     <tr>
                         <td style="padding:0 32px 24px;">
                             <p style="color:#999999;font-size:15px;line-height:1.6;text-align:center;margin:0;">
-                                Hey ${user.lover_name}! 💝<br><br>
-                                ${user.sender_name} has written <strong style="color:#E91E63;">${appreciations.length} love note${appreciations.length > 1 ? 's' : ''}</strong> 
-                                about things they appreciate about you. Tap below to reveal them!
+                                Hey ${safeLoverName}! 💝<br><br>
+                                ${safeSenderName} has written <strong style="color:#E91E63;">${appreciations.length} love note${appreciations.length > 1 ? 's' : ''}</strong> 
+                                about things they appreciate about you.
+                            </p>
+                            
+                            ${decryptedKey ? `
+                            <div style="background-color:rgba(233, 30, 99, 0.1);border:1px solid rgba(233, 30, 99, 0.3);border-radius:12px;padding:16px;margin:24px 0;text-align:center;">
+                                <p style="color:#E91E63;font-size:12px;font-weight:700;text-transform:uppercase;margin:0 0 8px;">Your Secret Access Key</p>
+                                <p style="color:#ffffff;font-size:20px;font-family:monospace;letter-spacing:2px;margin:0;user-select:all;">${decryptedKey}</p>
+                                <p style="color:#999999;font-size:12px;margin:8px 0 0;">(You will need this to unlock the notes!)</p>
+                            </div>
+                            ` : ''}
+
+                            <p style="color:#999999;font-size:15px;line-height:1.6;text-align:center;margin:0;">
+                                Tap below to reveal them!
                             </p>
                         </td>
                     </tr>
@@ -85,9 +111,8 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
                     <tr>
                         <td style="padding:0 32px 32px;">
                             <div style="background-color:#141414;border-radius:16px;padding:20px;border:1px solid rgba(255,255,255,0.06);">
-                                <p style="color:#555555;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:0 0 12px;">Sneak peek</p>
-                                <p style="color:#ffffff;font-size:15px;margin:0;font-style:italic;">"${appreciations[0].content}"</p>
-                                ${appreciations.length > 1 ? `<p style="color:#E91E63;font-size:13px;margin:8px 0 0;">+ ${appreciations.length - 1} more love notes...</p>` : ''}
+                                <p style="color:#555555;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:0 0 12px;">What's waiting for you</p>
+                                <p style="color:#ffffff;font-size:15px;margin:0;">🔒 <strong>${appreciations.length}</strong> encrypted love note${appreciations.length > 1 ? 's' : ''} from ${safeSenderName}</p>
                             </div>
                         </td>
                     </tr>

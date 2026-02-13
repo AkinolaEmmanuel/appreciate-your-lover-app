@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, Send, ChevronDown, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -31,7 +31,58 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
     resetReceiverState
   } = useReceiverStore();
 
-  const { totalRating, avgRating } = calculateStats(appreciations);
+  // Decryption Logic
+  const [decryptedAppreciations, setDecryptedAppreciations] = useState<Appreciation[]>([]);
+  const [isUnlocking, setIsUnlocking] = useState(true); // Is process running?
+  const [isLocked, setIsLocked] = useState(true); // Is it locked (no key)?
+  const [manualKeyInput, setManualKeyInput] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+
+  const { totalRating, avgRating } = calculateStats(decryptedAppreciations);
+
+  const attemptUnlock = async (key: string) => {
+       const { decryptContent } = await import('@/lib/encryption'); 
+       try {
+           const decrypted = await Promise.all(appreciations.map(async (app) => {
+               if (app.content.includes(':')) {
+                   try {
+                       const txt = await decryptContent(app.content, key);
+                       return { ...app, content: txt };
+                   } catch { return app; }
+               }
+               return app;
+           }));
+           setDecryptedAppreciations(decrypted);
+           setIsLocked(false);
+           setIsUnlocking(false);
+           // Persist key in session
+           sessionStorage.setItem(`key_${user.id}`, key);
+       } catch (e) {
+           console.error(e);
+           setUnlockError('Invalid Key');
+       }
+  };
+
+  useEffect(() => {
+    // Read key from sessionStorage (set during login)
+    const storedKey = typeof window !== 'undefined'
+      ? sessionStorage.getItem(`key_${user.id}`)
+      : null;
+
+    if (storedKey) {
+      attemptUnlock(storedKey);
+    } else {
+       // No key found — stay locked, show manual entry
+       setIsLocked(true);
+       setIsUnlocking(false);
+    }
+  }, [appreciations]);
+
+  const handleManualUnlock = (e: React.FormEvent) => {
+      e.preventDefault();
+      setUnlockError('');
+      attemptUnlock(manualKeyInput.trim());
+  };
 
   useEffect(() => {
     // Reset on mount/unmount to ensure fresh state
@@ -40,18 +91,18 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
   }, [resetReceiverState]);
 
   useEffect(() => {
-    if (stage === 'reveal' && currentIndex < appreciations.length) {
+    if (stage === 'reveal' && currentIndex < decryptedAppreciations.length) {
       const timer = setTimeout(() => {
         setCurrentIndex((i) => i + 1);
       }, 2500);
       return () => clearTimeout(timer);
-    } else if (stage === 'reveal' && currentIndex >= appreciations.length) {
+    } else if (stage === 'reveal' && currentIndex >= decryptedAppreciations.length) {
       setTimeout(() => {
         setStage('complete');
         setShowConfetti(true);
       }, 1000);
     }
-  }, [stage, currentIndex, appreciations.length, setCurrentIndex, setStage, setShowConfetti]);
+  }, [stage, currentIndex, decryptedAppreciations.length, setCurrentIndex, setStage, setShowConfetti]);
 
   const handleOpenEnvelope = () => {
     setStage('opening');
@@ -59,10 +110,53 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
   };
 
   const handleSkipToEnd = () => {
-    setCurrentIndex(appreciations.length);
+    setCurrentIndex(decryptedAppreciations.length);
     setStage('complete');
     setShowConfetti(true);
   };
+
+  if (isUnlocking) {
+     return (
+       <div className="receiver-page flex items-center justify-center">
+         <div className="text-center animate-pulse">
+           <Heart size={48} className="mx-auto mb-4 text-[var(--pink)]" />
+           <p className="text-white text-lg">Unlocking love notes...</p>
+         </div>
+       </div>
+     );
+  }
+
+  if (isLocked) {
+      return (
+        <div className="receiver-page flex flex-col items-center justify-center p-4">
+             <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8 text-center backdrop-blur-md">
+                 <div className="mb-6 flex justify-center">
+                     <div className="p-4 bg-pink-500/10 rounded-full">
+                         <Heart size={32} className="text-pink-500" />
+                     </div>
+                 </div>
+                 <h2 className="text-2xl font-bold text-white mb-2">Love Notes for You</h2>
+                 <p className="text-gray-400 mb-6 text-sm">
+                     To read what {user.sender_name} wrote, please enter the secret key shared with you.
+                 </p>
+                 <form onSubmit={handleManualUnlock} className="flex flex-col gap-3">
+                     <input 
+                        type="text" 
+                        value={manualKeyInput}
+                        onChange={(e) => setManualKeyInput(e.target.value)}
+                        placeholder="Paste secret key..."
+                        className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-pink-500 transition-colors"
+                        required
+                     />
+                     {unlockError && <p className="text-red-400 text-sm">{unlockError}</p>}
+                     <button type="submit" className="hero-cta w-full justify-center">
+                         Unlock My Notes
+                     </button>
+                 </form>
+             </div>
+        </div>
+      );
+  }
 
   return (
     <div className="receiver-page">
@@ -161,38 +255,38 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
             className="reveal-stage"
           >
             <p className="reveal-counter">
-              {currentIndex + 1} of {appreciations.length}
+              {currentIndex + 1} of {decryptedAppreciations.length}
             </p>
 
             <AnimatePresence mode="wait">
-              {currentIndex < appreciations.length && (
+              {currentIndex < decryptedAppreciations.length && (
                 <motion.div
-                  key={appreciations[currentIndex].id}
+                  key={decryptedAppreciations[currentIndex].id}
                   initial={{ opacity: 0, y: 50, scale: 0.92 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -50, scale: 0.92 }}
                   className="reveal-card"
                 >
-                  {appreciations[currentIndex].image_url && (
+                  {decryptedAppreciations[currentIndex].image_url && (
                     <div className="reveal-card-image-wrapper">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={appreciations[currentIndex].image_url!}
+                        src={decryptedAppreciations[currentIndex].image_url!}
                         alt="Love note"
                         className="reveal-card-image"
                       />
                     </div>
                   )}
-                  <p className="reveal-card-text">{appreciations[currentIndex].content}</p>
+                  <p className="reveal-card-text">{decryptedAppreciations[currentIndex].content}</p>
                   <div className="reveal-card-hearts">
-                    {Array.from({ length: appreciations[currentIndex].rating || 0 }, (_, i) => (
+                    {Array.from({ length: decryptedAppreciations[currentIndex].rating || 0 }, (_, i) => (
                       <Heart key={i} size={18} fill="#E91E63" color="#E91E63" />
                     ))}
                   </div>
-                  {appreciations[currentIndex].category && (
+                  {decryptedAppreciations[currentIndex].category && (
                     <span className="badge">
-                      {CATEGORY_INFO[appreciations[currentIndex].category as Category]?.emoji}{' '}
-                      {CATEGORY_INFO[appreciations[currentIndex].category as Category]?.label}
+                      {CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.emoji}{' '}
+                      {CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.label}
                     </span>
                   )}
                 </motion.div>
@@ -238,7 +332,7 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
                 transition={{ delay: 0.4 }}
                 className="complete-subtitle"
               >
-                {user.sender_name} shared {appreciations.length} things they appreciate about you
+                {user.sender_name} shared {decryptedAppreciations.length} things they appreciate about you
               </motion.p>
 
               {/* Stats */}
@@ -249,7 +343,7 @@ export function ReceiverView({ user, appreciations }: ReceiverViewProps) {
                 className="complete-stats"
               >
                 <div className="complete-stat">
-                  <p className="complete-stat-number stat-rose">{appreciations.length}</p>
+                  <p className="complete-stat-number stat-rose">{decryptedAppreciations.length}</p>
                   <p className="complete-stat-label">Love Notes</p>
                 </div>
                 <div className="stat-divider" />

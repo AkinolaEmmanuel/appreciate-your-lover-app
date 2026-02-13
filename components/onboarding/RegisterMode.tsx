@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Heart, User, Mail, Sparkles, ArrowRight } from 'lucide-react';
+import { Heart, User, Mail, Sparkles, ArrowRight, Check, Copy } from 'lucide-react';
 import { registerOrRetrieveCouple } from '@/app/actions/register';
+import { generateEncryptionKey } from '@/lib/encryption';
+import { toast } from 'sonner';
 
-
+interface RegisterModeProps {
+  onGoToLogin?: () => void;
+}
 
 interface FormData {
   senderName: string;
@@ -15,16 +18,21 @@ interface FormData {
   loverEmail: string;
 }
 
-export function RegisterMode() {
-  const router = useRouter();
+export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
   const [formData, setFormData] = useState<FormData>({
     senderName: '',
     senderEmail: '',
     loverName: '',
     loverEmail: '',
   });
+  // Form & UI State
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  
+  // Key Management State
+  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [generatedKey, setGeneratedKey] = useState<string | null>(null);
+  const [keyCopied, setKeyCopied] = useState(false);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,18 +40,150 @@ export function RegisterMode() {
     setIsLoading(true);
 
     try {
-      const result = await registerOrRetrieveCouple(formData);
+      const encryptionKey = await generateEncryptionKey();
+
+      const result = await registerOrRetrieveCouple({
+        ...formData,
+        encryptionKey,
+      });
+
       if (result.success && result.coupleId) {
-        router.push(`/love/${result.coupleId}`);
+        // For existing users, the server returns the REAL decrypted key
+        // For new users, we use the one we just generated
+        const keyToShow = result.encryptionKey || encryptionKey;
+        setGeneratedKey(keyToShow);
+        setShowKeyModal(true);
       } else {
         setError(result.error || 'Something went wrong');
       }
-    } catch {
+    } catch (err: any) {
+      console.error(err);
       setError('Failed to connect. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
+
+  const copyKey = async () => {
+    if (!generatedKey) return;
+    try {
+      await navigator.clipboard.writeText(generatedKey);
+      setKeyCopied(true);
+      toast.success('Secret key copied to clipboard!');
+    } catch {
+      // Fallback: select text
+      const el = document.getElementById('secret-key-text');
+      if (el) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      toast.info('Please copy the highlighted key manually (Ctrl+C)');
+    }
+  };
+
+  const handleContinue = () => {
+    if (onGoToLogin) {
+      onGoToLogin();
+    }
+  };
+
+  // ── SECRET KEY SCREEN ──
+  if (showKeyModal && generatedKey) {
+      return (
+        <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4 }}
+            className="form-container"
+        >
+            <div className="form-card" style={{ textAlign: 'center', maxWidth: '460px', padding: '40px 32px' }}>
+                {/* Icon */}
+                <div style={{ marginBottom: '28px', display: 'flex', justifyContent: 'center' }}>
+                    <div style={{ padding: '16px', background: 'rgba(233, 30, 99, 0.1)', borderRadius: '50%' }}>
+                        <Sparkles size={36} color="#E91E63" />
+                    </div>
+                </div>
+                
+                {/* Title */}
+                <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>
+                  Your Secret Key
+                </h2>
+                <p style={{ color: '#999', fontSize: '14px', lineHeight: 1.6, marginBottom: '28px' }}>
+                    Save this key somewhere safe. You&apos;ll need it every time you log in.
+                    <br />
+                    <strong style={{ color: '#ccc' }}>Without it, your notes cannot be read.</strong>
+                </p>
+
+                {/* Key Display */}
+                <div style={{
+                  background: 'rgba(0,0,0,0.4)',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  borderRadius: '12px',
+                  padding: '20px 16px',
+                  marginBottom: '16px',
+                  position: 'relative',
+                }}>
+                    <p 
+                      id="secret-key-text"
+                      style={{
+                        fontFamily: 'monospace',
+                        fontSize: '18px',
+                        color: '#E91E63',
+                        wordBreak: 'break-all',
+                        userSelect: 'all',
+                        lineHeight: 1.5,
+                        margin: 0,
+                      }}
+                    >
+                      {generatedKey}
+                    </p>
+                </div>
+
+                {/* Copy Button */}
+                <button 
+                    onClick={copyKey}
+                    style={{
+                      width: '100%',
+                      padding: '14px',
+                      background: keyCopied ? 'rgba(76, 175, 80, 0.15)' : 'rgba(255,255,255,0.06)',
+                      border: keyCopied ? '1px solid rgba(76, 175, 80, 0.3)' : '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '10px',
+                      color: keyCopied ? '#4CAF50' : '#fff',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      marginBottom: '28px',
+                      transition: 'all 0.2s',
+                    }}
+                >
+                    {keyCopied ? <Check size={18} /> : <Copy size={18} />}
+                    {keyCopied ? 'Copied!' : 'Copy Secret Key'}
+                </button>
+
+                {/* Continue Button */}
+                <button
+                    onClick={handleContinue}
+                    className="hero-cta"
+                    style={{ width: '100%', justifyContent: 'center' }}
+                >
+                    I&apos;ve Saved It — Go to Login
+                    <ArrowRight size={18} />
+                </button>
+
+                <p style={{ color: '#666', fontSize: '12px', marginTop: '16px' }}>
+                    Lost your key? You can recover it via email login.
+                </p>
+            </div>
+        </motion.div>
+      );
+  }
 
   return (
     <motion.div

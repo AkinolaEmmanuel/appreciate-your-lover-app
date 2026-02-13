@@ -74,7 +74,7 @@ export default function Home() {
 
                 {/* ── REGISTER VIEW ── */}
                 {mode === 'register' && (
-                  <RegisterMode />
+                  <RegisterMode onGoToLogin={() => setMode('login')} />
                 )}
 
                 {/* ── LOGIN VIEW ── */}
@@ -88,7 +88,12 @@ export default function Home() {
 
             {/* Footer */}
             <footer className="homepage-footer">
-              Made with 💕 for lovers everywhere by <a href="https://akinolaemmanuel.netlify.app" className='text-white font-semibold underline'>Emmanuel Akinola</a>
+              <p className="text-xs text-[var(--text-muted)] text-center leading-relaxed" style={{ marginBottom: '12px' }}>
+                🔒 Your love notes are <strong>end-to-end encrypted</strong>. Only you and your lover (with the secret key) can read them.
+              </p>
+              <p className="text-xs text-[var(--text-muted)]">
+                Made with 💕 by <a href="https://akinolaemmanuel.netlify.app" className="text-white font-semibold underline">Emmanuel Akinola</a>
+              </p>
             </footer>
           </motion.div>
         )}

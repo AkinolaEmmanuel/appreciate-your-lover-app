@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -20,6 +20,7 @@ import { AddAppreciationForm } from '@/components/dashboard/AddAppreciationForm'
 import { AppreciationCard } from '@/components/dashboard/AppreciationCard';
 import { IdeasModal } from '@/components/modals/IdeasModal';
 import { calculateStats } from '@/lib/utils';
+import { decryptContent } from '@/lib/encryption';
 
 interface DashboardClientProps {
   user: User;
@@ -40,19 +41,71 @@ export function DashboardClient({ user, initialAppreciations }: DashboardClientP
     clearSendStatus
   } = useDashboardStore();
 
-  // Data State from React Query Hook
+  const { copied, copy } = useClipboard();
+  const [sendMode, setSendMode] = useState<'now' | 'valentine' | null>(null);
+
+  // Encryption State
+  const [encryptionKey, setEncryptionKey] = useState<string | null>(null);
+  const [decryptedInitial, setDecryptedInitial] = useState<Appreciation[]>([]);
+  const [isUnlocking, setIsUnlocking] = useState(true);
+  const [manualKeyInput, setManualKeyInput] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+
+  useEffect(() => {
+    // Read key from sessionStorage (set during login)
+    const storedKey = typeof window !== 'undefined'
+      ? sessionStorage.getItem(`key_${user.id}`)
+      : null;
+
+    if (storedKey) {
+      attemptUnlock(storedKey);
+    } else {
+      // No key found — show manual unlock
+      setIsUnlocking(true);
+    }
+  }, [initialAppreciations]);
+
+  const attemptUnlock = async (key: string) => {
+    setUnlockError('');
+    try {
+      const decrypted = await Promise.all(initialAppreciations.map(async (app) => {
+          if (app.content.includes(':')) {
+              try {
+                  const txt = await decryptContent(app.content, key);
+                  return { ...app, content: txt };
+              } catch { 
+                  return app; 
+              }
+          }
+          return app;
+      }));
+      
+      setDecryptedInitial(decrypted);
+      setEncryptionKey(key);
+      setIsUnlocking(false);
+      // Persist key in session so receiver view can use it too
+      sessionStorage.setItem(`key_${user.id}`, key);
+    } catch (e) {
+      console.error("Failed to decrypt", e);
+      setUnlockError('Invalid Key');
+    }
+  };
+
+  const handleManualUnlock = (e: React.FormEvent) => {
+      e.preventDefault();
+      attemptUnlock(manualKeyInput.trim());
+  };
+
+  // ── ALL HOOKS MUST BE CALLED BEFORE ANY RETURN ──
   const {
     appreciations,
     addAppreciation,
     removeAppreciation,
     isAdding
-  } = useAppreciations(user.id, initialAppreciations);
+  } = useAppreciations(user.id, decryptedInitial, encryptionKey);
 
   const { returnMessages, isLoading: loadingReturnMessages } = useReturnMessages(user.id);
-
-  const { copied, copy } = useClipboard();
-  const [sendMode, setSendMode] = useState<'now' | 'valentine' | null>(null);
-
+  
   // Calculate stats
   const { avgRating } = calculateStats(appreciations);
 
@@ -66,6 +119,39 @@ export function DashboardClient({ user, initialAppreciations }: DashboardClientP
     copy(`${window.location.origin}/love/${user.id}`);
     toast.success('Link copied to clipboard! 📋');
   };
+
+  // If locked, show unlock screen
+  if (isUnlocking && !encryptionKey) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-screen p-4">
+             <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+                 <div className="mb-6 flex justify-center">
+                     <div className="p-4 bg-pink-500/10 rounded-full">
+                         <LogOut size={32} className="text-pink-500 ml-1" />
+                     </div>
+                 </div>
+                 <h2 className="text-2xl font-bold text-white mb-2">Unlock Love Notes</h2>
+                 <p className="text-gray-400 mb-6 text-sm">
+                     Enter the secret key to access your dashboard.
+                 </p>
+                 <form onSubmit={handleManualUnlock} className="flex flex-col gap-3">
+                     <input 
+                        type="text" 
+                        value={manualKeyInput}
+                        onChange={(e) => setManualKeyInput(e.target.value)}
+                        placeholder="Paste your key here..."
+                        className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-pink-500 transition-colors"
+                        required
+                     />
+                     {unlockError && <p className="text-red-400 text-sm">{unlockError}</p>}
+                     <button type="submit" className="hero-cta w-full justify-center">
+                         Unlock
+                     </button>
+                 </form>
+             </div>
+        </div>
+      );
+  }
 
   const handleSend = () => {
     if (!sendMode) return;

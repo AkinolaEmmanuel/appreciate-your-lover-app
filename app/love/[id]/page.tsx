@@ -1,8 +1,16 @@
 import { notFound } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { Metadata } from 'next';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 import { getAppreciations } from '@/app/actions/appreciations';
 import { DashboardClient } from './DashboardClient';
 import { ReceiverView } from './ReceiverView';
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -14,7 +22,7 @@ export default async function LoveDashboard({ params, searchParams }: PageProps)
   const { view } = await searchParams;
 
   // Verify user/couple exists
-  const { data: user, error } = await supabase
+  const { data: user, error } = await supabaseAdmin
     .from('users')
     .select('*')
     .eq('id', id)

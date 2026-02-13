@@ -15,6 +15,7 @@ export interface User {
   photo_url: string | null;
   scheduled_for: string | null;
   is_sent: boolean;
+  key_blob: string | null;
   created_at: string;
 }
 

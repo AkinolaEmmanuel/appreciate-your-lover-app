@@ -44,6 +44,17 @@ export async function createAppreciation(data: {
     const { content, rating, category, imageUrl } = validation.data;
 
     try {
+        // Verify the user exists first
+        const { data: userExists, error: userCheckError } = await supabaseAdmin
+            .from('users')
+            .select('id')
+            .eq('id', data.userId)
+            .single();
+
+        if (userCheckError || !userExists) {
+            return { success: false, error: 'Invalid love link.' };
+        }
+
         // Enforce max appreciations limit (e.g., 50) to prevent spam
         const { count, error: countError } = await supabaseAdmin
             .from('appreciations')
@@ -135,6 +146,17 @@ export async function updateAppreciation(data: {
     if (data.category !== undefined) updates.category = data.category;
 
     try {
+        // Verify the user exists
+        const { data: userExists, error: userCheckError } = await supabaseAdmin
+            .from('users')
+            .select('id')
+            .eq('id', data.userId)
+            .single();
+
+        if (userCheckError || !userExists) {
+            return { success: false, error: 'Invalid love link.' };
+        }
+
         const { data: appreciation, error } = await supabaseAdmin
             .from('appreciations')
             .update(updates)
@@ -169,6 +191,17 @@ export async function deleteAppreciation(data: {
     }
 
     try {
+        // Verify the user exists
+        const { data: userExists, error: userCheckError } = await supabaseAdmin
+            .from('users')
+            .select('id')
+            .eq('id', data.userId)
+            .single();
+
+        if (userCheckError || !userExists) {
+            return { success: false, error: 'Invalid love link.' };
+        }
+
         const { error } = await supabaseAdmin
             .from('appreciations')
             .delete()

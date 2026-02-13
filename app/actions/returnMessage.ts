@@ -4,8 +4,10 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { Resend } from 'resend';
 import { Appreciation } from '@/app/actions/appreciations';
 import { ReturnMessageSchema } from '@/lib/schemas';
+import { escapeHtml } from '@/lib/escapeHtml';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+
 
 export interface ReturnMessageResult {
     success: boolean;
@@ -36,6 +38,21 @@ export async function createReturnMessage(data: {
     const { content, rating, imageUrl } = validation.data;
 
     try {
+        // Enforce max return messages limit (20) to prevent spam
+        const { count, error: countError } = await supabaseAdmin
+            .from('return_messages')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', data.userId);
+
+        if (countError) {
+            console.error('Error checking return message count:', countError);
+            return { success: false, error: 'Failed to check limit.' };
+        }
+
+        if (count !== null && count >= 20) {
+            return { success: false, error: 'Maximum of 20 return messages reached.' };
+        }
+
         // Get user data for email notifications
         const { data: user, error: userError } = await supabaseAdmin
             .from('users')
@@ -78,9 +95,9 @@ export async function createReturnMessage(data: {
 <body style="background:#000; color:#fff; font-family:sans-serif; padding:20px;">
   <div style="max-width:500px; margin:0 auto; background:#111; padding:30px; border-radius:12px; border:1px solid #333;">
     <h1 style="color:#E91E63; margin-top:0;">New Love Note! 💌</h1>
-    <p><strong>${user.lover_name}</strong> sent you a return appreciation:</p>
+    <p><strong>${escapeHtml(user.lover_name)}</strong> sent you a return appreciation:</p>
     <div style="background:#000; padding:15px; border-radius:8px; border-left:4px solid #E91E63; margin:20px 0;">
-      <p style="margin:0; font-style:italic;">"${content}"</p>
+      <p style="margin:0; font-style:italic;">&quot;${escapeHtml(content)}&quot;</p>
     </div>
     <a href="${dashboardLink}" style="display:inline-block; background:#E91E63; color:#fff; text-decoration:none; padding:12px 24px; border-radius:30px; font-weight:bold;">
       View on Dashboard
