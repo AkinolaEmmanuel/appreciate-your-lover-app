@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
 
 interface FallingHeartData {
@@ -10,48 +11,52 @@ interface FallingHeartData {
   delay: number;
   duration: number;
   opacity: number;
-  swayAmount: number;
+  swayDistance: number;
 }
 
 export function FallingHearts() {
   const [hearts, setHearts] = useState<FallingHeartData[]>([]);
 
   useEffect(() => {
-    const generated: FallingHeartData[] = Array.from({ length: 30 }, (_, i) => ({
+    const generated: FallingHeartData[] = Array.from({ length: 25 }, (_, i) => ({
       id: i,
       left: Math.random() * 100,
-      size: 10 + Math.random() * 22,
-      delay: Math.random() * 8,
-      duration: 6 + Math.random() * 8,
-      opacity: 0.06 + Math.random() * 0.18,
-      swayAmount: 20 + Math.random() * 40,
+      size: 10 + Math.random() * 20,
+      delay: Math.random() * 10,
+      duration: 10 + Math.random() * 10,
+      opacity: 0.1 + Math.random() * 0.2,
+      swayDistance: (Math.random() - 0.5) * 60,
     }));
-    // eslint-disable-next-line
     setHearts(generated);
   }, []);
 
-  if (hearts.length === 0) return null;
-
   return (
-    <div className="falling-hearts-container">
+    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
       {hearts.map((heart) => (
-        <div
+        <motion.div
           key={heart.id}
-          className="falling-heart-wrapper"
-          style={{
-            left: `${heart.left}%`,
-            animationDelay: `${heart.delay}s`,
-            animationDuration: `${heart.duration}s`,
+          initial={{ top: '-10%', x: 0, rotate: 0, opacity: 0 }}
+          animate={{ 
+            top: '110%', 
+            x: heart.swayDistance,
+            rotate: 360,
+            opacity: [0, heart.opacity, heart.opacity, 0]
           }}
+          transition={{
+            duration: heart.duration,
+            delay: heart.delay,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+          className="absolute"
+          style={{ left: `${heart.left}%` }}
         >
           <Heart
             size={heart.size}
-            fill="#E91E63"
-            color="#E91E63"
-            style={{ opacity: heart.opacity }}
-            className="falling-heart-icon"
+            className="text-[#E91E63]"
+            fill="currentColor"
           />
-        </div>
+        </motion.div>
       ))}
     </div>
   );

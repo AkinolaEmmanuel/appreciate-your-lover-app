@@ -11,7 +11,7 @@ export function useReturnMessages(userId: string) {
         queryKey: ['returnMessages', userId],
         queryFn: async () => {
             const res = await getReturnMessages(userId);
-            return res.messages || [];
+            return res.data || [];
         },
     });
 
@@ -24,7 +24,11 @@ export function useReturnMessages(userId: string) {
                 formData.append('file', data.image);
                 formData.append('userId', data.userId);
                 const uploadResult = await uploadImage(formData);
-                if (uploadResult.success) imageUrl = uploadResult.url;
+                if (uploadResult.success) {
+                    imageUrl = uploadResult.data;
+                } else {
+                    return { success: false, error: uploadResult.error || 'Image upload failed. Please try again.' };
+                }
             }
 
             return createReturnMessage({

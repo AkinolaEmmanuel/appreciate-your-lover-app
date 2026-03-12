@@ -3,23 +3,8 @@
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { revalidatePath } from 'next/cache';
 import { AppreciationSchema } from '@/lib/schemas';
-
-export interface Appreciation {
-    id: string;
-    user_id: string;
-    content: string;
-    rating: number;
-    category: string | null;
-    image_url: string | null;
-    created_at?: string;
-}
-
-export interface AppreciationResult {
-    success: boolean;
-    appreciation?: Appreciation;
-    appreciations?: Appreciation[];
-    error?: string;
-}
+import { Appreciation, ActionResult } from '@/lib/types';
+import { verifyUserExists } from '@/lib/db-utils';
 
 /**
  * Create a new appreciation entry
@@ -30,7 +15,7 @@ export async function createAppreciation(data: {
     rating: number;
     category?: string;
     imageUrl?: string;
-}): Promise<AppreciationResult> {
+}): Promise<ActionResult<Appreciation>> {
     if (!data.userId?.trim()) {
         return { success: false, error: 'User ID is required' };
     }
@@ -45,13 +30,9 @@ export async function createAppreciation(data: {
 
     try {
         // Verify the user exists first
-        const { data: userExists, error: userCheckError } = await supabaseAdmin
-            .from('users')
-            .select('id')
-            .eq('id', data.userId)
-            .single();
+        const userExists = await verifyUserExists(data.userId);
 
-        if (userCheckError || !userExists) {
+        if (!userExists) {
             return { success: false, error: 'Invalid love link.' };
         }
 
@@ -89,7 +70,7 @@ export async function createAppreciation(data: {
 
         revalidatePath(`/love/${data.userId}`);
 
-        return { success: true, appreciation };
+        return { success: true, data: appreciation };
     } catch (error) {
         console.error('Unexpected error creating appreciation:', error);
         return { success: false, error: 'An unexpected error occurred.' };
@@ -99,7 +80,7 @@ export async function createAppreciation(data: {
 /**
  * Get all appreciations for a couple
  */
-export async function getAppreciations(userId: string): Promise<AppreciationResult> {
+export async function getAppreciations(userId: string): Promise<ActionResult<Appreciation[]>> {
     if (!userId?.trim()) {
         return { success: false, error: 'User ID is required' };
     }
@@ -116,7 +97,7 @@ export async function getAppreciations(userId: string): Promise<AppreciationResu
             return { success: false, error: 'Failed to load love notes.' };
         }
 
-        return { success: true, appreciations: appreciations || [] };
+        return { success: true, data: appreciations || [] };
     } catch (error) {
         console.error('Unexpected error fetching appreciations:', error);
         return { success: false, error: 'An unexpected error occurred.' };
@@ -132,7 +113,7 @@ export async function updateAppreciation(data: {
     content?: string;
     rating?: number;
     category?: string;
-}): Promise<AppreciationResult> {
+}): Promise<ActionResult<Appreciation>> {
     if (!data.id?.trim()) {
         return { success: false, error: 'Appreciation ID is required' };
     }
@@ -140,20 +121,14 @@ export async function updateAppreciation(data: {
     // Construct updates object
     const updates: Partial<Appreciation> = {};
 
-    // Partial validation could be done here if needed
     if (data.content !== undefined) updates.content = data.content.trim();
     if (data.rating !== undefined) updates.rating = data.rating;
     if (data.category !== undefined) updates.category = data.category;
 
     try {
-        // Verify the user exists
-        const { data: userExists, error: userCheckError } = await supabaseAdmin
-            .from('users')
-            .select('id')
-            .eq('id', data.userId)
-            .single();
+        const userExists = await verifyUserExists(data.userId);
 
-        if (userCheckError || !userExists) {
+        if (!userExists) {
             return { success: false, error: 'Invalid love link.' };
         }
 
@@ -172,7 +147,7 @@ export async function updateAppreciation(data: {
 
         revalidatePath(`/love/${data.userId}`);
 
-        return { success: true, appreciation };
+        return { success: true, data: appreciation };
     } catch (error) {
         console.error('Unexpected error updating appreciation:', error);
         return { success: false, error: 'An unexpected error occurred.' };
@@ -180,25 +155,20 @@ export async function updateAppreciation(data: {
 }
 
 /**
- * Delete an appreciation
+ * Delete an appreciation 
  */
 export async function deleteAppreciation(data: {
     id: string;
     userId: string;
-}): Promise<AppreciationResult> {
+}): Promise<ActionResult> {
     if (!data.id?.trim()) {
         return { success: false, error: 'Appreciation ID is required' };
     }
 
     try {
-        // Verify the user exists
-        const { data: userExists, error: userCheckError } = await supabaseAdmin
-            .from('users')
-            .select('id')
-            .eq('id', data.userId)
-            .single();
+        const userExists = await verifyUserExists(data.userId);
 
-        if (userCheckError || !userExists) {
+        if (!userExists) {
             return { success: false, error: 'Invalid love link.' };
         }
 

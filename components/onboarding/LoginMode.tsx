@@ -103,72 +103,37 @@ export function LoginMode({ onRegister }: LoginModeProps) {
   return (
     <motion.div
       key="login"
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.5 }}
-      className="form-container"
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 1.05 }}
+      transition={{ duration: 0.4 }}
+      className="w-full max-w-md"
     >
-      <div className="form-card">
-        <div className="form-header">
-          <LogIn size={36} color="#E91E63" />
-          <h2 className="form-title">Welcome Back</h2>
-          <p className="form-subtitle">Access your love notes</p>
+      <div className="bg-[#0a0a0a] border border-white/10 rounded-3xl p-8 shadow-2xl backdrop-blur-xl">
+        <div className="flex flex-col items-center mb-8">
+          <div className="p-4 bg-rose-500/10 rounded-2xl mb-4">
+             <LogIn size={32} className="text-rose-500" />
+          </div>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Welcome Back</h2>
+          <p className="text-sm text-white/50 mt-1">Access your love linked notes</p>
         </div>
 
         {/* ── TAB SWITCHER ── */}
-        <div style={{
-          display: 'flex',
-          gap: '4px',
-          background: 'rgba(255,255,255,0.04)',
-          borderRadius: '10px',
-          padding: '4px',
-          marginBottom: '20px',
-        }}>
+        <div className="flex p-1 bg-white/5 rounded-xl mb-8">
           <button
             type="button"
             onClick={() => { setTab('emails'); setError(null); }}
-            style={{
-              flex: 1,
-              padding: '10px 12px',
-              borderRadius: '8px',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              transition: 'all 0.2s',
-              background: tab === 'emails' ? 'rgba(233, 30, 99, 0.15)' : 'transparent',
-              color: tab === 'emails' ? '#E91E63' : '#888',
-            }}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all ${tab === 'emails' ? 'bg-rose-500 text-white shadow-lg' : 'text-white/40 hover:text-white/60'}`}
           >
-            <Mail size={14} />
-            Both Emails
+            <Mail size={16} />
+            Dual Email
           </button>
           <button
             type="button"
             onClick={() => { setTab('key'); setError(null); }}
-            style={{
-              flex: 1,
-              padding: '10px 12px',
-              borderRadius: '8px',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '13px',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              transition: 'all 0.2s',
-              background: tab === 'key' ? 'rgba(233, 30, 99, 0.15)' : 'transparent',
-              color: tab === 'key' ? '#E91E63' : '#888',
-            }}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all ${tab === 'key' ? 'bg-rose-500 text-white shadow-lg' : 'text-white/40 hover:text-white/60'}`}
           >
-            <Key size={14} />
+            <Key size={16} />
             Secret Key
           </button>
         </div>
@@ -183,71 +148,62 @@ export function LoginMode({ onRegister }: LoginModeProps) {
               exit={{ opacity: 0, x: 10 }}
               transition={{ duration: 0.2 }}
               onSubmit={handleEmailLogin}
-              className="form-body"
+              className="space-y-4"
             >
-              <div className="input-group">
-                <Mail size={18} className="input-icon" />
+              <div className="relative">
+                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
                 <input
                   type="email"
                   value={yourEmail}
                   onChange={(e) => setYourEmail(e.target.value)}
                   placeholder="Your email"
-                  className="input input-with-icon"
+                  className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all font-medium"
                   required
                 />
               </div>
 
-              <div className="input-group">
-                <Heart size={18} className="input-icon" />
+              <div className="relative">
+                <Heart size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
                 <input
                   type="email"
                   value={loverEmail}
                   onChange={(e) => setLoverEmail(e.target.value)}
                   placeholder="Your lover's email"
-                  className="input input-with-icon"
+                  className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all font-medium"
                   required
                 />
               </div>
 
               {error && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="form-error">
+                <p className="text-rose-500 text-sm text-center font-semibold bg-rose-500/10 py-2 rounded-lg border border-rose-500/20">
                   {error}
-                </motion.p>
+                </p>
               )}
 
               <motion.button
                 type="submit"
                 disabled={isLoading}
-                className="hero-cta form-submit"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-rose-900/20"
+                whileHover={{ scale: 1.01 }}
               >
                 {isLoading ? (
-                  <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-                    <Sparkles size={20} />
-                  </motion.div>
+                  <Sparkles size={20} className="animate-spin" />
                 ) : (
                   <>
-                    Access My Love Notes
+                    Access My Love Linked Notes
                     <ArrowRight size={20} />
                   </>
                 )}
               </motion.button>
 
-              <p style={{ color: '#666', fontSize: '12px', textAlign: 'center', marginTop: '8px' }}>
-                We verify both emails match to confirm your identity
-              </p>
-
-              {/* Recovery Option */}
               <button
                 type="button"
                 onClick={handleRecovery}
                 disabled={isSendingRecovery}
-                className="btn-ghost"
-                style={{ width: '100%', fontSize: '13px', marginTop: '4px', justifyContent: 'center', gap: '6px', display: 'flex', alignItems: 'center' }}
+                className="w-full text-white/40 hover:text-white/60 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 py-2 transition-colors"
               >
                 <Send size={14} />
-                {isSendingRecovery ? 'Sending...' : 'Forgot key or didn\'t receive one? Email me'}
+                {isSendingRecovery ? 'Sending...' : "Forgot key? Send recovery email"}
               </button>
             </motion.form>
           ) : (
@@ -258,65 +214,59 @@ export function LoginMode({ onRegister }: LoginModeProps) {
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2 }}
               onSubmit={handleKeyLogin}
-              className="form-body"
+              className="space-y-4"
             >
-              <div className="input-group">
-                <Mail size={18} className="input-icon" />
+              <div className="relative">
+                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
                 <input
                   type="email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="Your email"
-                  className="input input-with-icon"
+                  className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all font-medium"
                   required
                 />
               </div>
 
-              <div className="input-group">
-                <Key size={18} className="input-icon" />
+              <div className="relative">
+                <Key size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
                 <input
                   type="text"
                   value={secretKey}
                   onChange={(e) => setSecretKey(e.target.value)}
                   placeholder="Your secret key"
-                  className="input input-with-icon"
-                  style={{ fontFamily: 'monospace' }}
+                  className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all font-mono"
                 />
               </div>
 
               {error && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="form-error">
+                <p className="text-rose-500 text-sm text-center font-semibold bg-rose-500/10 py-2 rounded-lg border border-rose-500/20">
                   {error}
-                </motion.p>
+                </p>
               )}
 
               <motion.button
                 type="submit"
                 disabled={isLoading}
-                className="hero-cta form-submit"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-rose-900/20"
+                whileHover={{ scale: 1.01 }}
               >
                 {isLoading ? (
-                  <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-                    <Sparkles size={20} />
-                  </motion.div>
+                  <Sparkles size={20} className="animate-spin" />
                 ) : (
                   <>
-                    Unlock My Love Notes
+                    Unlock My Love Linked Notes
                     <ArrowRight size={20} />
                   </>
                 )}
               </motion.button>
 
-              {/* Recovery Option */}
               <button
                 type="button"
                 onClick={handleRecovery}
                 disabled={isSendingRecovery}
-                className="btn-ghost"
-                style={{ width: '100%', fontSize: '13px', marginTop: '4px', justifyContent: 'center', gap: '6px', display: 'flex', alignItems: 'center' }}
-              >
+                className="w-full text-white/40 hover:text-white/60 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 py-2 transition-colors"
+                >
                 <Send size={14} />
                 {isSendingRecovery ? 'Sending...' : 'Forgot key? Send recovery email'}
               </button>
@@ -324,15 +274,17 @@ export function LoginMode({ onRegister }: LoginModeProps) {
           )}
         </AnimatePresence>
 
-        <div className="divider" />
+        <div className="h-px bg-white/5 my-8" />
 
-        <div className="form-alt">
-          <p className="form-alt-text">Don&apos;t have an account yet?</p>
-          <button onClick={onRegister} className="btn-secondary">
+        <div className="text-center">
+          <p className="text-white/40 text-xs font-bold uppercase tracking-[0.2em] mb-4">Don&apos;t have an account yet?</p>
+          <button 
+            onClick={onRegister} 
+            className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black py-4 rounded-2xl transition-all uppercase tracking-widest text-sm"
+          >
             Create New Love Link
           </button>
         </div>
-
       </div>
     </motion.div>
   );

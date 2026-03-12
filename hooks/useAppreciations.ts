@@ -1,7 +1,8 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getAppreciations, createAppreciation, deleteAppreciation, Appreciation } from '@/app/actions/appreciations';
+import { getAppreciations, createAppreciation, deleteAppreciation } from '@/app/actions/appreciations';
+import { Appreciation } from '@/lib/types';
 import { uploadImage } from '@/app/actions/uploadImage';
 import { encryptContent, decryptContent } from '@/lib/encryption';
 
@@ -29,15 +30,13 @@ export function useAppreciations(userId: string, initialData: Appreciation[] = [
         queryKey: ['appreciations', userId, encryptionKey], // Key dependence
         queryFn: async () => {
             const res = await getAppreciations(userId);
-            const rawApps = res.appreciations || [];
+            const rawApps = res.data || [];
             if (encryptionKey) {
                 return await decryptAppreciations(rawApps, encryptionKey);
             }
             return rawApps;
         },
-        initialData: initialData, // We assume initialData is ALREADY decrypted by the parent component if possible, or we let the effect handle it?
-        // Actually, mixing encrypted initialData with decrypted query data is tricky.
-        // Best practice: The Parent decrypts initialData passed here.
+        initialData: initialData,
     });
 
     const addMutation = useMutation({
@@ -49,7 +48,11 @@ export function useAppreciations(userId: string, initialData: Appreciation[] = [
                 formData.append('file', data.image);
                 formData.append('userId', data.userId);
                 const uploadResult = await uploadImage(formData);
-                if (uploadResult.success) imageUrl = uploadResult.url;
+                if (uploadResult.success) {
+                    imageUrl = uploadResult.data;
+                } else {
+                    return { success: false, error: uploadResult.error || 'Image upload failed. Please try again.' };
+                }
             }
 
             let contentToSend = data.content;

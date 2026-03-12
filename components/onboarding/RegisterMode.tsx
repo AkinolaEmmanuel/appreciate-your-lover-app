@@ -48,8 +48,6 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
       });
 
       if (result.success && result.coupleId) {
-        // For existing users, the server returns the REAL decrypted key
-        // For new users, we use the one we just generated
         const keyToShow = result.encryptionKey || encryptionKey;
         setGeneratedKey(keyToShow);
         setShowKeyModal(true);
@@ -71,7 +69,6 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
       setKeyCopied(true);
       toast.success('Secret key copied to clipboard!');
     } catch {
-      // Fallback: select text
       const el = document.getElementById('secret-key-text');
       if (el) {
         const range = document.createRange();
@@ -97,88 +94,50 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4 }}
-            className="form-container"
+            className="w-full max-w-md"
         >
-            <div className="form-card" style={{ textAlign: 'center', maxWidth: '460px', padding: '40px 32px' }}>
-                {/* Icon */}
-                <div style={{ marginBottom: '28px', display: 'flex', justifyContent: 'center' }}>
-                    <div style={{ padding: '16px', background: 'rgba(233, 30, 99, 0.1)', borderRadius: '50%' }}>
-                        <Sparkles size={36} color="#E91E63" />
+            <div className="bg-[#0a0a0a] border border-white/10 rounded-3XL p-8 md:p-10 shadow-2xl backdrop-blur-xl text-center">
+                <div className="flex justify-center mb-8">
+                    <div className="p-5 bg-rose-500/10 rounded-full animate-pulse">
+                        <Sparkles size={40} className="text-rose-500" />
                     </div>
                 </div>
                 
-                {/* Title */}
-                <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>
-                  Your Secret Key
-                </h2>
-                <p style={{ color: '#999', fontSize: '14px', lineHeight: 1.6, marginBottom: '28px' }}>
+                <h2 className="text-2xl md:text-3xl font-black text-white mb-3">Your Secret Key</h2>
+                <p className="text-sm text-white/50 leading-relaxed mb-8">
                     Save this key somewhere safe. You&apos;ll need it every time you log in.
                     <br />
-                    <strong style={{ color: '#ccc' }}>Without it, your notes cannot be read.</strong>
+                    <strong className="text-white/80">Without it, your notes cannot be read.</strong>
                 </p>
 
-                {/* Key Display */}
-                <div style={{
-                  background: 'rgba(0,0,0,0.4)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: '12px',
-                  padding: '20px 16px',
-                  marginBottom: '16px',
-                  position: 'relative',
-                }}>
+                <div className="bg-black/40 border border-white/5 rounded-2xl p-6 mb-6 relative group overflow-hidden">
+                    <div className="absolute inset-0 bg-rose-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                     <p 
                       id="secret-key-text"
-                      style={{
-                        fontFamily: 'monospace',
-                        fontSize: '18px',
-                        color: '#E91E63',
-                        wordBreak: 'break-all',
-                        userSelect: 'all',
-                        lineHeight: 1.5,
-                        margin: 0,
-                      }}
+                      className="font-mono text-xl text-rose-500 break-all select-all leading-normal relative z-10"
                     >
                       {generatedKey}
                     </p>
                 </div>
 
-                {/* Copy Button */}
                 <button 
                     onClick={copyKey}
-                    style={{
-                      width: '100%',
-                      padding: '14px',
-                      background: keyCopied ? 'rgba(76, 175, 80, 0.15)' : 'rgba(255,255,255,0.06)',
-                      border: keyCopied ? '1px solid rgba(76, 175, 80, 0.3)' : '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '10px',
-                      color: keyCopied ? '#4CAF50' : '#fff',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      marginBottom: '28px',
-                      transition: 'all 0.2s',
-                    }}
+                    className={`w-full py-4 rounded-2xl flex items-center justify-center gap-3 font-bold text-sm transition-all mb-8 ${keyCopied ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-500' : 'bg-white/5 border border-white/10 text-white hover:bg-white/10'}`}
                 >
                     {keyCopied ? <Check size={18} /> : <Copy size={18} />}
-                    {keyCopied ? 'Copied!' : 'Copy Secret Key'}
+                    {keyCopied ? 'Copied to Clipboard!' : 'Copy Secret Key'}
                 </button>
 
-                {/* Continue Button */}
                 <button
                     onClick={handleContinue}
-                    className="hero-cta"
-                    style={{ width: '100%', justifyContent: 'center' }}
+                    className="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-rose-900/20"
                 >
                     I&apos;ve Saved It — Go to Login
-                    <ArrowRight size={18} />
+                    <ArrowRight size={20} />
                 </button>
 
-                <p style={{ color: '#666', fontSize: '12px', marginTop: '16px' }}>
-                    Lost your key? You can recover it via email login.
+                <p className="text-[10px] text-white/30 uppercase tracking-widest mt-6">
+                    Lost your key? You can recover it via email login anytime.
                 </p>
             </div>
         </motion.div>
@@ -188,98 +147,94 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
   return (
     <motion.div
       key="register"
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.5 }}
-      className="form-container"
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 1.05 }}
+      transition={{ duration: 0.4 }}
+      className="w-full max-w-lg"
     >
-      <div className="form-card">
-        <div className="form-header">
-          <Heart size={36} fill="#E91E63" color="#E91E63" />
-          <h2 className="form-title">Create Your Love Link</h2>
-          <p className="form-subtitle">One account for both of you 💕</p>
+      <div className="bg-[#0a0a0a] border border-white/10 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl">
+        <div className="flex flex-col items-center mb-10 text-center">
+          <div className="p-4 bg-rose-500/10 rounded-2xl mb-4">
+             <Heart size={32} className="text-rose-500" fill="currentColor" />
+          </div>
+          <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight">Create Your Love Link</h2>
+          <p className="text-sm text-white/50 mt-1 uppercase tracking-widest font-bold">One account for both of you 💕</p>
         </div>
 
-        <form onSubmit={handleRegister} className="form-body">
+        <form onSubmit={handleRegister} className="space-y-8">
           {/* Your Info */}
-          <div className="form-section">
-            <p className="form-section-label">About You</p>
-            <div className="input-group">
-              <User size={18} className="input-icon" />
-              <input
-                type="text"
-                value={formData.senderName}
-                onChange={(e) => setFormData({ ...formData, senderName: e.target.value })}
-                placeholder="Your name"
-                className="input input-with-icon"
-                required
-              />
-            </div>
-            <div className="input-group">
-              <Mail size={18} className="input-icon" />
-              <input
-                type="email"
-                value={formData.senderEmail}
-                onChange={(e) => setFormData({ ...formData, senderEmail: e.target.value })}
-                placeholder="Your email"
-                className="input input-with-icon"
-                required
-              />
+          <div className="space-y-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">About You</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="relative">
+                  <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                  <input
+                    type="text"
+                    value={formData.senderName}
+                    onChange={(e) => setFormData({ ...formData, senderName: e.target.value })}
+                    placeholder="Your name"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    required
+                  />
+                </div>
+                <div className="relative">
+                  <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                  <input
+                    type="email"
+                    value={formData.senderEmail}
+                    onChange={(e) => setFormData({ ...formData, senderEmail: e.target.value })}
+                    placeholder="Your email"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    required
+                  />
+                </div>
             </div>
           </div>
 
           {/* Lover's Info */}
-          <div className="form-section">
-            <p className="form-section-label">About Your Lover</p>
-            <div className="input-group">
-              <Heart size={18} className="input-icon" />
-              <input
-                type="text"
-                value={formData.loverName}
-                onChange={(e) => setFormData({ ...formData, loverName: e.target.value })}
-                placeholder="Their name"
-                className="input input-with-icon"
-                required
-              />
-            </div>
-            <div className="input-group">
-              <Mail size={18} className="input-icon" />
-              <input
-                type="email"
-                value={formData.loverEmail}
-                onChange={(e) => setFormData({ ...formData, loverEmail: e.target.value })}
-                placeholder="Their email"
-                className="input input-with-icon"
-                required
-              />
+          <div className="space-y-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">About Your Lover</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="relative">
+                  <Heart size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                  <input
+                    type="text"
+                    value={formData.loverName}
+                    onChange={(e) => setFormData({ ...formData, loverName: e.target.value })}
+                    placeholder="Their name"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    required
+                  />
+                </div>
+                <div className="relative">
+                  <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                  <input
+                    type="email"
+                    value={formData.loverEmail}
+                    onChange={(e) => setFormData({ ...formData, loverEmail: e.target.value })}
+                    placeholder="Their email"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    required
+                  />
+                </div>
             </div>
           </div>
 
           {error && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="form-error"
-            >
+            <p className="text-rose-500 text-sm font-bold text-center bg-rose-500/10 py-3 rounded-xl border border-rose-500/20">
               {error}
-            </motion.p>
+            </p>
           )}
 
           <motion.button
             type="submit"
             disabled={isLoading}
-            className="hero-cta form-submit"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-rose-900/20 uppercase tracking-widest"
+            whileHover={{ scale: 1.01 }}
           >
             {isLoading ? (
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              >
-                <Sparkles size={20} />
-              </motion.div>
+              <Sparkles size={20} className="animate-spin" />
             ) : (
               <>
                 Create Love Link
@@ -288,8 +243,6 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
             )}
           </motion.button>
         </form>
-
-
       </div>
     </motion.div>
   );

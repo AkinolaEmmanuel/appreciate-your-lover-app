@@ -1,17 +1,30 @@
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
 import dotenv from 'dotenv';
-import { sendLoveNotesNow } from '../app/actions/sendLoveNotes'; // We can't easily import Server Actions in scripts usually, so we might need to duplicate logic or use ts-node properly.
-// For a standalone script, it's safer to reproduce the logic to avoid Next.js build context issues.
+import fs from 'fs';
+import path from 'path';
 
-dotenv.config({ path: '.env.local' });
+// Check for .env.local first, then .env
+const envLocalPath = path.resolve(process.cwd(), '.env.local');
+const envPath = path.resolve(process.cwd(), '.env');
+
+if (fs.existsSync(envLocalPath)) {
+    dotenv.config({ path: envLocalPath });
+} else if (fs.existsSync(envPath)) {
+    dotenv.config({ path: envPath });
+} else {
+    console.warn('⚠️ No .env or .env.local file found!');
+}
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const resendApiKey = process.env.RESEND_API_KEY!;
 
 if (!supabaseUrl || !supabaseServiceKey || !resendApiKey) {
-    console.error('Missing env vars');
+    console.error('❌ Missing env vars:');
+    if (!supabaseUrl) console.error('  - NEXT_PUBLIC_SUPABASE_URL');
+    if (!supabaseServiceKey) console.error('  - SUPABASE_SERVICE_ROLE_KEY');
+    if (!resendApiKey) console.error('  - RESEND_API_KEY');
     process.exit(1);
 }
 

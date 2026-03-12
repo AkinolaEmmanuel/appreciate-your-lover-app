@@ -2,15 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, Send, ChevronDown, ExternalLink } from 'lucide-react';
+import { Heart, Send, ChevronDown, ExternalLink, Sparkles, Lock, Key } from 'lucide-react';
 import Link from 'next/link';
-import { User } from '@/lib/supabase';
-import { Appreciation } from '@/app/actions/appreciations';
+import { User } from '@/lib/types';
+import { Appreciation } from '@/lib/types';
 import { CATEGORY_INFO, Category } from '@/data/catalogue';
 import { useReceiverStore } from '@/store/receiverStore';
 import { Confetti } from '@/components/ui/Confetti';
 import { ReturnMessageModal } from '@/components/modals/ReturnMessageModal';
-
 import { calculateStats } from '@/lib/utils';
 
 interface ReceiverViewProps {
@@ -32,10 +31,9 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
     resetReceiverState
   } = useReceiverStore();
 
-  // Decryption Logic
   const [decryptedAppreciations, setDecryptedAppreciations] = useState<Appreciation[]>([]);
-  const [isUnlocking, setIsUnlocking] = useState(true); // Is process running?
-  const [isLocked, setIsLocked] = useState(true); // Is it locked (no key)?
+  const [isUnlocking, setIsUnlocking] = useState(true);
+  const [isLocked, setIsLocked] = useState(true);
   const [manualKeyInput, setManualKeyInput] = useState('');
   const [unlockError, setUnlockError] = useState('');
 
@@ -56,7 +54,6 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
            setDecryptedAppreciations(decrypted);
            setIsLocked(false);
            setIsUnlocking(false);
-           // Persist key in session
            sessionStorage.setItem(`key_${user.id}`, key);
        } catch (e) {
            console.error(e);
@@ -65,7 +62,6 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
   };
 
   useEffect(() => {
-    // Legacy users without encryption — skip unlock, show notes directly
     if (!hasKeyBlob) {
       setDecryptedAppreciations(appreciations);
       setIsLocked(false);
@@ -73,7 +69,6 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
       return;
     }
 
-    // Read key from sessionStorage (set during login)
     const storedKey = typeof window !== 'undefined'
       ? sessionStorage.getItem(`key_${user.id}`)
       : null;
@@ -81,7 +76,6 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
     if (storedKey) {
       attemptUnlock(storedKey);
     } else {
-       // No key found — stay locked, show manual entry
        setIsLocked(true);
        setIsUnlocking(false);
     }
@@ -94,7 +88,6 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
   };
 
   useEffect(() => {
-    // Reset on mount/unmount to ensure fresh state
     resetReceiverState();
     return () => resetReceiverState();
   }, [resetReceiverState]);
@@ -103,7 +96,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
     if (stage === 'reveal' && currentIndex < decryptedAppreciations.length) {
       const timer = setTimeout(() => {
         setCurrentIndex((i) => i + 1);
-      }, 2500);
+      }, 3500); // Slower, more emotional pace
       return () => clearTimeout(timer);
     } else if (stage === 'reveal' && currentIndex >= decryptedAppreciations.length) {
       setTimeout(() => {
@@ -115,7 +108,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
 
   const handleOpenEnvelope = () => {
     setStage('opening');
-    setTimeout(() => setStage('reveal'), 1500);
+    setTimeout(() => setStage('reveal'), 2000);
   };
 
   const handleSkipToEnd = () => {
@@ -126,10 +119,16 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
 
   if (isUnlocking) {
      return (
-       <div className="receiver-page flex items-center justify-center">
-         <div className="text-center animate-pulse">
-           <Heart size={48} className="mx-auto mb-4 text-[var(--pink)]" />
-           <p className="text-white text-lg">Unlocking love notes...</p>
+       <div className="min-h-screen bg-black flex items-center justify-center font-montserrat px-6">
+         <div className="text-center">
+           <motion.div
+             animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
+             transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+             className="mb-6 flex justify-center"
+           >
+              <Heart size={64} fill="#E91E63" className="text-[#E91E63] blur-[1px]" />
+           </motion.div>
+           <p className="text-white/60 font-black uppercase tracking-[0.3em] text-xs">Unlocking your memories...</p>
          </div>
        </div>
      );
@@ -137,29 +136,33 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
 
   if (isLocked) {
       return (
-        <div className="receiver-page flex flex-col items-center justify-center p-4">
-             <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8 text-center backdrop-blur-md">
-                 <div className="mb-6 flex justify-center">
-                     <div className="p-4 bg-pink-500/10 rounded-full">
-                         <Heart size={32} className="text-pink-500" />
+        <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 font-montserrat">
+             <div className="max-w-md w-full bg-[#0a0a0a] border border-white/10 rounded-3xl p-10 shadow-2xl backdrop-blur-xl text-center">
+                 <div className="mb-8 flex justify-center">
+                     <div className="p-5 bg-rose-500/10 rounded-2xl">
+                         <Lock size={32} className="text-rose-500" />
                      </div>
                  </div>
-                 <h2 className="text-2xl font-bold text-white mb-2">Love Notes for You</h2>
-                 <p className="text-gray-400 mb-6 text-sm">
-                     To read what {user.sender_name} wrote, please enter the secret key shared with you.
+                 <h2 className="text-3xl font-black text-white mb-2 tracking-tighter">Private Notes</h2>
+                 <p className="text-white/40 mb-8 text-sm font-medium leading-relaxed">
+                     To read what <span className="text-white font-bold">{user.sender_name}</span> wrote, please enter the secret key shared with you.
                  </p>
-                 <form onSubmit={handleManualUnlock} className="flex flex-col gap-3">
-                     <input 
-                        type="text" 
-                        value={manualKeyInput}
-                        onChange={(e) => setManualKeyInput(e.target.value)}
-                        placeholder="Paste secret key..."
-                        className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-pink-500 transition-colors"
-                        required
-                     />
-                     {unlockError && <p className="text-red-400 text-sm">{unlockError}</p>}
-                     <button type="submit" className="hero-cta w-full justify-center">
+                 <form onSubmit={handleManualUnlock} className="space-y-4">
+                     <div className="relative">
+                        <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+                        <input 
+                            type="text" 
+                            value={manualKeyInput}
+                            onChange={(e) => setManualKeyInput(e.target.value)}
+                            placeholder="Enter Secret Key"
+                            className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white placeholder:text-white/20 focus:outline-none focus:border-rose-500 transition-all font-mono text-sm"
+                            required
+                        />
+                     </div>
+                     {unlockError && <p className="text-rose-500 text-xs font-bold uppercase tracking-widest">{unlockError}</p>}
+                     <button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-rose-900/20">
                          Unlock My Notes
+                         <Sparkles size={18} />
                      </button>
                  </form>
              </div>
@@ -168,7 +171,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
   }
 
   return (
-    <div className="receiver-page">
+    <div className="min-h-screen bg-black text-white font-montserrat overflow-hidden relative">
       {showConfetti && <Confetti />}
 
       <AnimatePresence mode="wait">
@@ -179,56 +182,56 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="receiver-centered"
+            className="absolute inset-0 flex items-center justify-center px-6"
           >
-            <div className="envelope-content">
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="envelope-greeting"
-              >
-                Hey {user.lover_name}! 💕
-              </motion.p>
-
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="envelope-title"
-              >
-                You have a love letter from{' '}
-                <span className="text-rose">{user.sender_name}</span>
-              </motion.h1>
-
-              {/* Envelope */}
+            <div className="text-center max-w-2xl relative z-10">
               <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="envelope-box"
-                onClick={handleOpenEnvelope}
-                whileHover={{ scale: 1.05, y: -4 }}
-                whileTap={{ scale: 0.95 }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="inline-block px-4 py-1.5 bg-rose-500/10 rounded-full text-[10px] font-black uppercase tracking-[0.3em] text-rose-500 mb-8 border border-rose-500/20"
               >
-                <div className="envelope-body" />
-                <div className="envelope-flap-shape" />
-                <motion.div
-                  animate={{ scale: [1, 1.15, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="envelope-seal"
-                >
-                  <Heart size={44} fill="white" color="white" />
-                </motion.div>
+                Personal Message Shared
               </motion.div>
 
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.6 }}
-                className="envelope-hint"
+              <motion.h1
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2, type: "spring" }}
+                className="text-5xl md:text-7xl font-black mb-12 tracking-tighter leading-none"
               >
-                Tap the envelope to open 💌
-              </motion.p>
+                A LOVE LETTER <br />
+                FROM <span className="text-rose-500">{user.sender_name.toUpperCase()}</span>
+              </motion.h1>
+
+              {/* Modern Envelope */}
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0, y: 30 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                transition={{ delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="relative cursor-pointer group"
+                onClick={handleOpenEnvelope}
+              >
+                 <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-48 h-32 md:w-64 md:h-44 bg-rose-600 rounded-3xl mx-auto shadow-[0_30px_60px_-15px_rgba(233,30,99,0.5)] flex items-center justify-center relative overflow-hidden"
+                 >
+                    <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <Heart size={48} fill="white" className="text-white relative z-10 drop-shadow-2xl" />
+                    <div className="absolute top-0 inset-x-0 h-1/2 bg-white/5 skew-y-6 -translate-y-4" />
+                 </motion.div>
+                 
+                 <motion.p 
+                    animate={{ opacity: [0.3, 0.7, 0.3] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mt-10"
+                 >
+                    Tap to open your heart 💌
+                 </motion.p>
+              </motion.div>
+
+              {/* Ambient Glow */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[500px] bg-rose-500/10 blur-[150px] -z-10" />
             </div>
           </motion.div>
         )}
@@ -240,16 +243,17 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="receiver-centered"
+            className="absolute inset-0 flex items-center justify-center"
           >
             <motion.div
               animate={{
-                rotateY: [0, 180],
-                scale: [1, 1.3, 0.8],
+                rotate: [0, 180, 360],
+                scale: [1, 2.5, 0],
+                opacity: [1, 0.8, 0]
               }}
-              transition={{ duration: 1.5, ease: 'easeInOut' }}
+              transition={{ duration: 2, ease: "anticipate" }}
             >
-              <Heart size={90} fill="#E91E63" color="#E91E63" />
+              <Heart size={120} fill="#E91E63" className="text-[#E91E63] blur-[1px]" />
             </motion.div>
           </motion.div>
         )}
@@ -261,50 +265,64 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="reveal-stage"
+            className="flex flex-col items-center justify-center min-h-screen px-6"
           >
-            <p className="reveal-counter">
-              {currentIndex + 1} of {decryptedAppreciations.length}
-            </p>
+            <div className="absolute top-12 text-[10px] font-black uppercase tracking-[0.4em] text-white/30">
+               Note {currentIndex + 1} of {decryptedAppreciations.length}
+            </div>
 
             <AnimatePresence mode="wait">
               {currentIndex < decryptedAppreciations.length && (
                 <motion.div
                   key={decryptedAppreciations[currentIndex].id}
-                  initial={{ opacity: 0, y: 50, scale: 0.92 }}
+                  initial={{ opacity: 0, y: 60, scale: 0.9 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -50, scale: 0.92 }}
-                  className="reveal-card"
+                  exit={{ opacity: 0, y: -60, scale: 0.9 }}
+                  transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+                  className="max-w-2xl w-full"
                 >
                   {decryptedAppreciations[currentIndex].image_url && (
-                    <div className="reveal-card-image-wrapper">
+                    <div className="mb-10 rounded-3xl overflow-hidden border border-white/10 shadow-3xl aspect-video relative group">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={decryptedAppreciations[currentIndex].image_url!}
-                        alt="Love note"
-                        className="reveal-card-image"
+                        alt="Shared memory"
+                        className="w-full h-full object-cover grayscale-[0.2] hover:grayscale-0 transition-all duration-1000"
                       />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
                     </div>
                   )}
-                  <p className="reveal-card-text">{decryptedAppreciations[currentIndex].content}</p>
-                  <div className="reveal-card-hearts">
-                    {Array.from({ length: decryptedAppreciations[currentIndex].rating || 0 }, (_, i) => (
-                      <Heart key={i} size={18} fill="#E91E63" color="#E91E63" />
-                    ))}
+
+                  <div className="text-center space-y-8">
+                      <blockquote className="text-3xl md:text-5xl font-black text-white italic leading-[1.1] tracking-tight">
+                        &ldquo;{decryptedAppreciations[currentIndex].content}&rdquo;
+                      </blockquote>
+                      
+                      <div className="flex items-center justify-center gap-1.5 opacity-60">
+                        {Array.from({ length: 10 }, (_, i) => (
+                           <Heart 
+                              key={i} 
+                              size={20} 
+                              fill={i < (decryptedAppreciations[currentIndex].rating || 0) ? '#E91E63' : 'transparent'} 
+                              className={i < (decryptedAppreciations[currentIndex].rating || 0) ? 'text-[#E91E63]' : 'text-white/10'} 
+                           />
+                        ))}
+                      </div>
+
+                      {decryptedAppreciations[currentIndex].category && (
+                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/5 text-[10px] font-black tracking-widest uppercase text-white/40">
+                          {CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.emoji}
+                          <span>{CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.label}</span>
+                        </div>
+                      )}
                   </div>
-                  {decryptedAppreciations[currentIndex].category && (
-                    <span className="badge">
-                      {CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.emoji}{' '}
-                      {CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.label}
-                    </span>
-                  )}
                 </motion.div>
               )}
             </AnimatePresence>
 
-            <button onClick={handleSkipToEnd} className="btn-ghost reveal-skip">
-              Skip to end
-              <ChevronDown size={16} />
+            <button onClick={handleSkipToEnd} className="absolute bottom-12 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors">
+              Skip Reveal Flow
+              <ChevronDown size={14} className="animate-bounce" />
             </button>
           </motion.div>
         )}
@@ -315,55 +333,65 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
             key="complete"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="receiver-centered"
+            className="flex flex-col items-center justify-center min-h-screen p-8"
           >
-            <div className="complete-content">
+            <div className="max-w-3xl w-full text-center space-y-12">
               <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+                initial={{ scale: 0, rotate: -45 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', damping: 12, stiffness: 100 }}
+                className="relative inline-block"
               >
-                <Heart size={72} fill="#E91E63" color="#E91E63" className="complete-heart" />
+                <Heart size={100} fill="#E91E63" className="text-[#E91E63] drop-shadow-[0_0_40px_rgba(233,30,99,0.4)]" />
+                <motion.div 
+                   animate={{ scale: [1, 1.4, 1], opacity: [0.5, 0.8, 0.5] }}
+                   transition={{ duration: 2, repeat: Infinity }}
+                   className="absolute -top-4 -right-4"
+                >
+                   <Sparkles size={32} className="text-amber-400" />
+                </motion.div>
               </motion.div>
 
-              <motion.h2
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="complete-title"
-              >
-                I Love You! 💕
-              </motion.h2>
+              <div className="space-y-4">
+                <motion.h2
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                  className="text-5xl md:text-7xl font-black tracking-tighter"
+                >
+                  I LOVE YOU! 💕
+                </motion.h2>
 
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                className="complete-subtitle"
-              >
-                {user.sender_name} shared {decryptedAppreciations.length} things they appreciate about you
-              </motion.p>
+                <motion.p
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.4 }}
+                  className="text-lg md:text-xl text-white/50 font-medium max-w-lg mx-auto leading-relaxed"
+                >
+                  {user.sender_name} poured their heart out with {decryptedAppreciations.length} special notes just for you.
+                </motion.p>
+              </div>
 
-              {/* Stats */}
+              {/* Stats Visualization */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
-                className="complete-stats"
+                className="grid grid-cols-3 gap-4 max-w-xl mx-auto py-8 px-8 bg-white/5 border border-white/10 rounded-3xl"
               >
-                <div className="complete-stat">
-                  <p className="complete-stat-number stat-rose">{decryptedAppreciations.length}</p>
-                  <p className="complete-stat-label">Love Notes</p>
+                <div className="text-center">
+                  <p className="text-4xl font-black text-rose-500 mb-1">{decryptedAppreciations.length}</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Notes</p>
                 </div>
-                <div className="stat-divider" />
-                <div className="complete-stat">
-                  <p className="complete-stat-number stat-pink">{avgRating}</p>
-                  <p className="complete-stat-label">Avg Rating</p>
+                <div className="w-px h-12 bg-white/10 mx-auto" />
+                <div className="text-center">
+                  <p className="text-4xl font-black text-emerald-500 mb-1">{avgRating}</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Rating</p>
                 </div>
-                <div className="stat-divider" />
-                <div className="complete-stat">
-                  <p className="complete-stat-number stat-gold">{totalRating}</p>
-                  <p className="complete-stat-label">Total Hearts</p>
+                <div className="w-px h-12 bg-white/10 mx-auto hidden sm:block" />
+                <div className="text-center hidden sm:block">
+                  <p className="text-4xl font-black text-amber-500 mb-1">{totalRating}</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Hearts</p>
                 </div>
               </motion.div>
 
@@ -372,42 +400,28 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
-                className="complete-actions"
+                className="flex flex-col sm:flex-row items-center justify-center gap-6"
               >
                 <motion.button
-                  className="hero-cta complete-cta"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
                   onClick={() => setShowReturnModal(true)}
+                  className="flex-1 w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-105 active:scale-95 shadow-xl shadow-rose-900/20 uppercase tracking-widest text-sm"
                 >
-                  <Send size={18} />
+                  <Send size={20} />
                   Send a Return Message
                 </motion.button>
 
                 <Link
                   href="/"
-                  className="btn-secondary complete-secondary"
+                  className="flex-1 w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm"
                 >
-                  <motion.div
-                     style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                     whileHover={{ scale: 1.03 }}
-                     whileTap={{ scale: 0.97 }}
-                  >
-                    <ExternalLink size={18} />
-                    Create Your Own Love Notes
-                  </motion.div>
+                  <ExternalLink size={20} className="text-white/40" />
+                  Create My Own Link
                 </Link>
               </motion.div>
-
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 1.0 }}
-                className="complete-footer-text"
-              >
-                ✨ Keep the love going year-round!
-              </motion.p>
             </div>
+
+            {/* Ambient Background Glow */}
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-96 bg-rose-600/10 blur-[150px] -z-10" />
           </motion.div>
         )}
       </AnimatePresence>

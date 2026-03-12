@@ -4,8 +4,8 @@ import QueryProvider from "@/components/QueryProvider";
 import { Toaster } from "@/components/ui/SonnerToaster";
 
 export const metadata: Metadata = {
-  title: "AppreciateYourLover 💕",
-  description: "A fun app to share love and appreciation with your special one.",
+  title: "Appreciate — Share Gratitude Everywhere",
+  description: "A platform to share appreciation and gratitude with lovers, families, teams, and communities.",
   icons: {
     icon: "/favicon.ico",
   },

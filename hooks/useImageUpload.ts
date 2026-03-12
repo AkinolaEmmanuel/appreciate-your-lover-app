@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { toast } from 'sonner';
 
 interface UseImageUploadOptions {
     maxSizeMB?: number;
@@ -19,12 +20,12 @@ export function useImageUpload({
         if (!file) return;
 
         if (!allowedTypes.includes(file.type)) {
-            alert(`Only ${allowedTypes.map(t => t.split('/')[1]).join(', ')} images are allowed`);
+            toast.error(`Only ${allowedTypes.map(t => t.split('/')[1]).join(', ')} images are allowed`);
             return;
         }
 
         if (file.size > maxSizeMB * 1024 * 1024) {
-            alert(`File is too large. Maximum size is ${maxSizeMB}MB.`);
+            toast.error(`File is too large. Maximum size is ${maxSizeMB}MB.`);
             return;
         }
 

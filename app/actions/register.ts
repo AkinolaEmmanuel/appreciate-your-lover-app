@@ -1,14 +1,11 @@
 'use server';
 
-import { User } from '@/lib/supabase';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { generateCoupleId, validateLoverData } from '@/lib/generateCoupleId';
 import { wrapUserKey, unwrapUserKey } from '@/lib/server-utils';
-import { escapeHtml } from '@/lib/escapeHtml';
-import { Resend } from 'resend';
+import { emailService } from '@/lib/email';
+import { RegisterResult, ActionResult, User } from '@/lib/types';
 import crypto from 'node:crypto';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 /** Generate a 256-bit AES key (server-side equivalent of client generateEncryptionKey) */
 function generateServerKey(): string {
@@ -29,21 +26,12 @@ async function upgradeToEncryption(userId: string): Promise<string> {
     return newKey;
 }
 
-export interface RegisterResult {
-    success: boolean;
-    user?: User;
-    coupleId?: string;
-    isNewUser?: boolean;
-    encryptionKey?: string;
-    error?: string;
-}
-
 export interface RegisterData {
     senderName: string;
     senderEmail: string;
     loverName: string;
     loverEmail: string;
-    encryptionKey?: string; // Client-generated key
+    encryptionKey?: string; 
 }
 
 /**
@@ -62,13 +50,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
         return { success: false, error: validation.error };
     }
 
-    // Generate couple ID (now typically nanoid, so this is for new users)
-    // NOTE: For existing users, we need to find them by EMAIL, not by generating ID again (since ID is random now).
-    // The client calling this for *registration* implies a NEW intent, but we should safeguard against duplicates.
-
-    // Check if emails already exist
     const normalizedSender = data.senderEmail.toLowerCase().trim();
-    const normalizedLover = data.loverEmail.toLowerCase().trim();
 
     try {
         // Check for existing couple by sender email
@@ -80,7 +62,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
 
         // If existing user found, return their existing key (decrypted)
         if (existingUsers && existingUsers.length > 0) {
-            const user = existingUsers[0];
+            const user = existingUsers[0] as User;
 
             // Decrypt and return the EXISTING key so the client shows the correct one
             let existingKey: string | undefined;
@@ -91,7 +73,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
 
             return {
                 success: true,
-                user: user,
+                data: user,
                 coupleId: user.id,
                 isNewUser: false,
                 encryptionKey: existingKey,
@@ -113,7 +95,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
                 sender_name: data.senderName.trim(),
                 sender_email: normalizedSender,
                 lover_name: data.loverName.trim(),
-                lover_email: normalizedLover,
+                lover_email: data.loverEmail.toLowerCase().trim(),
                 photo_url: null,
                 scheduled_for: null,
                 is_sent: false,
@@ -129,7 +111,7 @@ export async function registerOrRetrieveCouple(data: RegisterData): Promise<Regi
 
         return {
             success: true,
-            user: newUser,
+            data: newUser as User,
             coupleId,
             isNewUser: true,
         };
@@ -164,13 +146,13 @@ export async function loginByEmail(email: string, skipEmail: boolean = false): P
             return { success: false, error: 'No love link found. Please create one!' };
         }
 
-        const user = users[0];
+        const user = users[0] as User;
 
         // If skipEmail, just return the coupleId for direct login
         if (skipEmail) {
             return {
                 success: true,
-                user: user,
+                data: user,
                 coupleId: user.id,
                 isNewUser: false,
             };
@@ -186,55 +168,17 @@ export async function loginByEmail(email: string, skipEmail: boolean = false): P
             decryptedKey = await upgradeToEncryption(user.id);
         }
 
-        const appUrl = process.env.APP_URL || 'http://localhost:3000';
-        const dashboardLink = `${appUrl}/love/${user.id}`;
-
-        // Send recovery email with key shown in body (NOT in URL)
-        await resend.emails.send({
-            from: 'Appreciate Your Lover <no-reply@appreciate.click>',
+        // Send recovery email with key
+        await emailService.sendRecoveryEmail({
             to: normalizedEmail,
-            subject: '🔑 Your Love Notes Recovery',
-            html: `
-            <!DOCTYPE html>
-            <html>
-            <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-            <body style="margin:0;padding:0;background-color:#000000;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
-                <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#000000;padding:40px 20px;">
-                    <tr><td align="center">
-                        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#0a0a0a;border-radius:24px;border:1px solid rgba(255,255,255,0.06);overflow:hidden;">
-                            <tr><td style="padding:40px 32px 24px;text-align:center;">
-                                <div style="font-size:36px;margin-bottom:16px;">🔑</div>
-                                <h1 style="color:#ffffff;font-size:24px;font-weight:800;margin:0 0 8px;">Your Love Notes Recovery</h1>
-                                <p style="color:#999999;font-size:14px;margin:0;">Hey ${escapeHtml(user.sender_name)}!</p>
-                            </td></tr>
-                            ${decryptedKey ? `
-                            <tr><td style="padding:0 32px 24px;">
-                                <div style="background-color:rgba(233, 30, 99, 0.1);border:1px solid rgba(233, 30, 99, 0.3);border-radius:12px;padding:20px;text-align:center;">
-                                    <p style="color:#E91E63;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;">Your Secret Key</p>
-                                    <p style="color:#ffffff;font-size:18px;font-family:monospace;letter-spacing:1px;margin:0;user-select:all;word-break:break-all;">${decryptedKey}</p>
-                                </div>
-                                <p style="color:#666;font-size:12px;text-align:center;margin:12px 0 0;">Copy this key, then use it on the login page.</p>
-                            </td></tr>
-                            ` : ''}
-                            <tr><td style="padding:0 32px 32px;text-align:center;">
-                                <a href="${dashboardLink}" style="display:inline-block;background-color:#E91E63;color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:60px;font-size:15px;font-weight:600;">
-                                    Go to Login Page
-                                </a>
-                            </td></tr>
-                            <tr><td style="padding:0 32px 32px;text-align:center;">
-                                <p style="color:#555555;font-size:12px;margin:0;">Made with 💕 by AppreciateYourLover</p>
-                            </td></tr>
-                        </table>
-                    </td></tr>
-                </table>
-            </body>
-            </html>
-            `
+            senderName: user.sender_name,
+            decryptedKey,
+            userId: user.id,
         });
 
         return {
             success: true,
-            user: user,
+            data: user,
             coupleId: user.id,
             isNewUser: false,
         };
@@ -286,7 +230,7 @@ export async function loginByBothEmails(
             return { success: false, error: 'No matching love link found. Make sure both emails are correct.' };
         }
 
-        const user = users[0];
+        const user = users[0] as User;
 
         // Decrypt the key — or generate one for legacy users
         let decryptedKey: string | undefined;
@@ -300,7 +244,7 @@ export async function loginByBothEmails(
 
         return {
             success: true,
-            user: user,
+            data: user,
             coupleId: user.id,
             encryptionKey: decryptedKey,
             isNewUser: false,
