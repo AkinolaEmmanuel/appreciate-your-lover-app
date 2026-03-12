@@ -16,7 +16,7 @@ if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) 
     });
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
     const ip = req.headers.get('x-forwarded-for') ?? '127.0.0.1';
 
     // 1. Rate Limiting for /love/ routes (BRUTE FORCE PROTECTION)

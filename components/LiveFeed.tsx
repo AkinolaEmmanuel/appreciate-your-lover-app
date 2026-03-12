@@ -46,11 +46,11 @@ export function LiveFeed({ appreciations, onDelete, optimisticItem }: LiveFeedPr
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-white/5 pb-4">
-        <h3 className="text-2xl font-black text-white flex items-center gap-3">
+        <h3 className="text-2xl font-bold text-white flex items-center gap-3">
           <Heart size={24} fill="#E91E63" className="text-[#E91E63]" />
           Love Ledger
         </h3>
-        <span className="bg-white/5 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest text-white/50 border border-white/5">
+        <span className="bg-white/5 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest text-white/50 border border-white/5">
             {appreciations.length} Notes Shared
         </span>
       </div>
@@ -109,7 +109,7 @@ export function LiveFeed({ appreciations, onDelete, optimisticItem }: LiveFeedPr
                       </div>
 
                       {/* Time */}
-                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/30">
+                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/30">
                         <Clock size={12} />
                         {item.id === 'optimistic' ? 'Sending...' : formatDate(item.created_at)}
                       </div>

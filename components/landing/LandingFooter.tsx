@@ -16,7 +16,7 @@ export function LandingFooter({ slidesCount, currentSlide, onSlideChange, active
             <button
               key={index}
               onClick={() => onSlideChange(index)}
-              className={`h-1.5 rounded-full transition-all duration-700 shadow-md ${index === currentSlide ? 'w-16' : 'w-6 bg-white/10 hover:bg-white/20'}`}
+              className={`h-1.5 rounded-full cursor-pointer transition-all duration-700 shadow-md ${index === currentSlide ? 'w-16' : 'w-6 bg-white/10 hover:bg-white/20'}`}
               style={{ backgroundColor: index === currentSlide ? activeColor : '' }}
             />
           ))}

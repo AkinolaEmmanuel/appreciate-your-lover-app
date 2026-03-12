@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 interface Slide {
@@ -15,11 +15,29 @@ interface Slide {
 
 interface LandingHeroProps {
   currentSlide: Slide;
+  onNext: () => void;
+  onPrev: () => void;
 }
 
-export function LandingHero({ currentSlide }: LandingHeroProps) {
+export function LandingHero({ currentSlide, onNext, onPrev }: LandingHeroProps) {
   return (
-    <main className="flex-1 flex flex-col items-center justify-center text-center px-8 md:px-12 lg:px-16 pt-6 pb-16">
+    <main className="flex-1 flex flex-col items-center justify-center text-center px-8 md:px-12 lg:px-16 pt-6 pb-16 relative group/hero">
+      {/* Navigation Arrows */}
+      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-4 md:px-10 pointer-events-none opacity-0 group-hover/hero:opacity-100 transition-opacity">
+        <button 
+          onClick={onPrev}
+          className="p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-white/50 hover:text-white transition-all pointer-events-auto backdrop-blur-md"
+        >
+          <ChevronLeft size={24} />
+        </button>
+        <button 
+          onClick={onNext}
+          className="p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-white/50 hover:text-white transition-all pointer-events-auto backdrop-blur-md"
+        >
+          <ChevronRight size={24} />
+        </button>
+      </div>
+
       <div className="max-w-6xl w-full">
         <AnimatePresence mode="wait">
           <motion.div
@@ -31,7 +49,7 @@ export function LandingHero({ currentSlide }: LandingHeroProps) {
             className="flex flex-col items-center space-y-5"
           >
             <div 
-              className="inline-flex items-center gap-3 text-[9px] md:text-[10px] font-black uppercase tracking-[0.3em] mb-8 px-6 py-2.5 rounded-full bg-white/5 backdrop-blur-xl border border-white/10 transition-all shadow-lg"
+              className="inline-flex items-center gap-3 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] mb-8 px-6 py-2.5 rounded-full bg-white/5 backdrop-blur-xl border border-white/10 transition-all shadow-lg"
               style={{ color: currentSlide.color, borderColor: `${currentSlide.color}22` }}
             >
               <motion.div

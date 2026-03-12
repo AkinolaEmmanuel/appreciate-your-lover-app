@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { getUserById } from '@/lib/db-utils';
 import { getAppreciations } from '@/app/actions/appreciations';
 import { DashboardClient } from './DashboardClient';
 import { ReceiverView } from './ReceiverView';
@@ -22,18 +23,14 @@ export default async function LoveDashboard({ params, searchParams }: PageProps)
   const { view } = await searchParams;
 
   // Verify user/couple exists
-  const { data: user, error } = await supabaseAdmin
-    .from('users')
-    .select('*')
-    .eq('id', id)
-    .single();
-
-  if (error || !user) {
+  const user = await getUserById(id);
+ 
+  if (!user) {
     notFound();
   }
 
   // Fetch initial appreciations
-  const { appreciations } = await getAppreciations(user.id);
+  const { data: appreciations } = await getAppreciations(user.id);
 
   // If view mode is 'receive' (e.g. from email link), show ReceiverView
   if (view === 'wrapped' || view === 'receive') {

@@ -103,7 +103,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
                     </div>
                 </div>
                 
-                <h2 className="text-2xl md:text-3xl font-black text-white mb-3">Your Secret Key</h2>
+                <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Your Secret Key</h2>
                 <p className="text-sm text-white/50 leading-relaxed mb-8">
                     Save this key somewhere safe. You&apos;ll need it every time you log in.
                     <br />
@@ -130,7 +130,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
 
                 <button
                     onClick={handleContinue}
-                    className="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-rose-900/20"
+                    className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-rose-900/20"
                 >
                     I&apos;ve Saved It — Go to Login
                     <ArrowRight size={20} />
@@ -158,14 +158,14 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
           <div className="p-4 bg-rose-500/10 rounded-2xl mb-4">
              <Heart size={32} className="text-rose-500" fill="currentColor" />
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight">Create Your Love Link</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Create Your Love Link</h2>
           <p className="text-sm text-white/50 mt-1 uppercase tracking-widest font-bold">One account for both of you 💕</p>
         </div>
 
         <form onSubmit={handleRegister} className="space-y-8">
           {/* Your Info */}
           <div className="space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">About You</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">About You</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="relative">
                   <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
@@ -194,7 +194,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
 
           {/* Lover's Info */}
           <div className="space-y-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">About Your Lover</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">About Your Lover</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="relative">
                   <Heart size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
@@ -230,7 +230,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
           <motion.button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-rose-900/20 uppercase tracking-widest"
+            className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-rose-900/20 uppercase tracking-widest"
             whileHover={{ scale: 1.01 }}
           >
             {isLoading ? (

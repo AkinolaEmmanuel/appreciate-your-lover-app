@@ -13,9 +13,11 @@ interface ReturnMessageModalProps {
   isOpen: boolean;
   onClose: () => void;
   user: User;
+  primaryColor?: string;
+  icon?: React.ReactNode;
 }
 
-export function ReturnMessageModal({ isOpen, onClose, user }: ReturnMessageModalProps) {
+export function ReturnMessageModal({ isOpen, onClose, user, primaryColor = '#E91E63', icon }: ReturnMessageModalProps) {
   const {
     returnMessageContent,
     returnMessageRating,
@@ -102,10 +104,10 @@ export function ReturnMessageModal({ isOpen, onClose, user }: ReturnMessageModal
       >
         <div className="p-8 pb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-             <div className="p-2 bg-rose-500/10 rounded-lg">
-                <Heart size={20} fill="#E91E63" className="text-[#E91E63]" />
+             <div className="p-2 rounded-lg" style={{ backgroundColor: `${primaryColor}1a` }}>
+                {icon || <Heart size={20} fill={primaryColor} style={{ color: primaryColor }} />}
              </div>
-             <h2 className="text-xl font-black text-white tracking-tight">Return Message</h2>
+             <h2 className="text-xl font-bold text-white tracking-tight">Response</h2>
           </div>
           <button 
             onClick={onClose} 
@@ -117,31 +119,39 @@ export function ReturnMessageModal({ isOpen, onClose, user }: ReturnMessageModal
 
         <div className="p-8 pt-2 space-y-8">
           <p className="text-sm text-white/60 font-medium leading-relaxed">
-            Tell <span className="text-rose-500 font-bold">{user.sender_name}</span> something you appreciate about them 💕
+            Tell <span style={{ color: primaryColor }} className="font-bold">{user.sender_name}</span> something you appreciate about them ✨
           </p>
 
           <div className="space-y-6">
             <div className="space-y-3">
-               <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">Your Message</label>
+               <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">Your Message</label>
                <textarea
                 value={returnMessageContent}
                 onChange={(e) => setReturnMessageDraft({ content: e.target.value })}
                 placeholder="I appreciate you because..."
-                className="w-full bg-white/5 border border-white/10 rounded-2xl p-6 text-white text-lg placeholder:text-white/20 focus:outline-none focus:border-rose-500 transition-all min-h-[160px] resize-none font-medium leading-relaxed italic"
+                className="w-full bg-white/5 border border-white/10 rounded-2xl p-6 text-white text-lg placeholder:text-white/20 focus:outline-none transition-all min-h-[160px] resize-none font-medium leading-relaxed italic"
+                style={{ caretColor: primaryColor }}
+                onFocus={(e) => e.currentTarget.style.borderColor = primaryColor}
+                onBlur={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'}
                 maxLength={1000}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div className="space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">Love Level</label>
+                    <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">Rating</label>
                     <div className="bg-white/5 border border-white/5 rounded-2xl p-4 inline-block">
-                        <HeartRating value={returnMessageRating} onChange={(r) => setReturnMessageDraft({ rating: r })} />
+                        <HeartRating 
+                          value={returnMessageRating} 
+                          onChange={(r) => setReturnMessageDraft({ rating: r })} 
+                          activeColor={primaryColor}
+                          icon={icon}
+                        />
                     </div>
                 </div>
 
                 <div className="space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">Add Photo</label>
+                    <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">Add Photo</label>
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -156,7 +166,7 @@ export function ReturnMessageModal({ isOpen, onClose, user }: ReturnMessageModal
                             className="w-full flex items-center justify-center gap-2 p-4 bg-white/5 border border-dashed border-white/10 rounded-2xl text-white/40 hover:text-white hover:bg-white/10 transition-all group/btn"
                         >
                             <ImagePlus size={18} className="group-hover/btn:scale-110 transition-transform" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Add Photo</span>
+                            <span className="text-[10px] font-bold uppercase tracking-widest">Add Photo</span>
                         </button>
                     ) : (
                         <div className="relative rounded-2xl border border-white/10 overflow-hidden aspect-video">
@@ -180,17 +190,21 @@ export function ReturnMessageModal({ isOpen, onClose, user }: ReturnMessageModal
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="w-full bg-emerald-500/10 border border-emerald-500/30 rounded-2xl py-5 flex items-center justify-center gap-3 text-emerald-500 font-black uppercase tracking-[0.2em] text-sm"
+                  className="w-full bg-emerald-500/10 border border-emerald-500/30 rounded-2xl py-5 flex items-center justify-center gap-3 text-emerald-500 font-bold uppercase tracking-[0.2em] text-sm"
                 >
                   <Sparkles size={20} />
-                  Love note sent! 💌
+                  Response sent! ✨
                 </motion.div>
               ) : (
                 <div className="space-y-4">
                   <motion.button
                     onClick={handleSend}
                     disabled={!returnMessageContent.trim() || isCreating}
-                    className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-[1.01] active:scale-[0.99] shadow-xl shadow-rose-900/20 uppercase tracking-widest text-sm"
+                    className="w-full disabled:opacity-50 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-[1.01] active:scale-[0.99] shadow-xl uppercase tracking-widest text-sm"
+                    style={{ 
+                        backgroundColor: primaryColor,
+                        boxShadow: `0 10px 30px ${primaryColor}4d`
+                    }}
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.99 }}
                   >
@@ -199,11 +213,11 @@ export function ReturnMessageModal({ isOpen, onClose, user }: ReturnMessageModal
                     ) : (
                       <Send size={18} />
                     )}
-                    {isCreating ? 'SENDING LOVE...' : 'SEND MESSAGE BACK'}
+                    {isCreating ? 'SENDING...' : 'SEND RESPONSE'}
                   </motion.button>
                   
                   {returnMessageStatus === 'error' && (
-                    <p className="text-rose-500 text-xs font-bold text-center uppercase tracking-widest">
+                    <p className="text-red-500 text-xs font-bold text-center uppercase tracking-widest">
                        Failed to send. Please try again.
                     </p>
                   )}
@@ -211,6 +225,7 @@ export function ReturnMessageModal({ isOpen, onClose, user }: ReturnMessageModal
               )}
           </div>
         </div>
+
       </motion.div>
     </motion.div>
   );

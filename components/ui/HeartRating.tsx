@@ -7,9 +7,17 @@ interface HeartRatingProps {
   value: number;
   onChange: (v: number) => void;
   max?: number;
+  activeColor?: string;
+  icon?: React.ReactNode;
 }
 
-export function HeartRating({ value, onChange, max = 10 }: HeartRatingProps) {
+export function HeartRating({ 
+  value, 
+  onChange, 
+  max = 10,
+  activeColor = '#E91E63',
+  icon
+}: HeartRatingProps) {
   return (
     <div className="flex items-center gap-1.5 md:gap-2">
       {Array.from({ length: max }, (_, i) => (
@@ -21,11 +29,18 @@ export function HeartRating({ value, onChange, max = 10 }: HeartRatingProps) {
           whileTap={{ scale: 0.9 }}
           className="group transition-all"
         >
-          <Heart
-            size={22}
-            fill={i < value ? '#E91E63' : 'transparent'}
-            className={i < value ? 'text-[#E91E63] drop-shadow-[0_0_8px_rgba(233,30,99,0.5)]' : 'text-white/10 group-hover:text-white/30'}
-          />
+          {icon ? (
+            <div style={{ color: i < value ? activeColor : 'rgba(255,255,255,0.1)' }} className="transition-colors">
+                 {icon}
+            </div>
+          ) : (
+            <Heart
+                size={22}
+                fill={i < value ? activeColor : 'transparent'}
+                style={{ color: i < value ? activeColor : 'rgba(255,255,255,0.1)' }}
+                className={i < value ? 'drop-shadow-[0_0_8px_rgba(233,30,99,0.5)]' : 'group-hover:text-white/30'}
+            />
+          )}
         </motion.button>
       ))}
     </div>

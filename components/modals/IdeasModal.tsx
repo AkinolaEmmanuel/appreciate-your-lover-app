@@ -48,7 +48,7 @@ export function IdeasModal({
                 <Lightbulb size={24} className="text-amber-500" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-white tracking-tight">Steal an Idea</h2>
+                <h2 className="text-2xl font-bold text-white tracking-tight">Steal an Idea</h2>
                 <p className="text-xs font-bold text-white/30 uppercase tracking-widest">Inspiration for your notes</p>
               </div>
             </div>
@@ -76,7 +76,7 @@ export function IdeasModal({
           <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar">
             <button
               onClick={() => setActiveCategory(null)}
-              className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border ${!activeCategory ? 'bg-white text-black border-white' : 'bg-white/5 text-white/40 border-white/5 hover:border-white/10 hover:text-white'}`}
+              className={`px-6 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap border ${!activeCategory ? 'bg-white text-black border-white' : 'bg-white/5 text-white/40 border-white/5 hover:border-white/10 hover:text-white'}`}
             >
               All
             </button>
@@ -84,7 +84,7 @@ export function IdeasModal({
               <button
                 key={key}
                 onClick={() => setActiveCategory(key as Category)}
-                className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border ${activeCategory === key ? 'bg-amber-500 text-white border-amber-500' : 'bg-white/5 text-white/40 border-white/5 hover:border-white/10 hover:text-white'}`}
+                className={`px-6 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap border ${activeCategory === key ? 'bg-amber-500 text-white border-amber-500' : 'bg-white/5 text-white/40 border-white/5 hover:border-white/10 hover:text-white'}`}
               >
                 <span className="mr-2">{info.emoji}</span>
                 {info.label}
@@ -110,7 +110,7 @@ export function IdeasModal({
                       &ldquo;{idea.text}&rdquo;
                     </p>
                     <div className="flex items-center gap-2">
-                       <span className="text-[10px] font-black uppercase tracking-widest text-white/20">
+                       <span className="text-[10px] font-bold uppercase tracking-widest text-white/20">
                           {CATEGORY_INFO[idea.category].emoji} {CATEGORY_INFO[idea.category].label}
                        </span>
                     </div>
@@ -123,14 +123,14 @@ export function IdeasModal({
           ) : (
              <div className="h-full flex flex-col items-center justify-center opacity-30 text-center space-y-4">
                 <Search size={48} />
-                <p className="font-black uppercase tracking-widest text-xs">No ideas found for your search</p>
+                <p className="font-bold uppercase tracking-widest text-xs">No ideas found for your search</p>
              </div>
           )}
         </div>
 
         {/* Footer Area */}
         <div className="p-6 bg-white/5 border-t border-white/5 text-center">
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/10">Inspiration for Love</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/10">Inspiration for Love</p>
         </div>
       </motion.div>
     </motion.div>

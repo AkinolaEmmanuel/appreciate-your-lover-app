@@ -9,6 +9,7 @@ import { Appreciation } from '@/lib/types';
 import { CATEGORY_INFO, Category } from '@/data/catalogue';
 import { useReceiverStore } from '@/store/receiverStore';
 import { Confetti } from '@/components/ui/Confetti';
+import { FallingHearts } from '@/components/FallingHearts';
 import { ReturnMessageModal } from '@/components/modals/ReturnMessageModal';
 import { calculateStats } from '@/lib/utils';
 
@@ -16,9 +17,26 @@ interface ReceiverViewProps {
   user: User;
   appreciations: Appreciation[];
   hasKeyBlob: boolean;
+  // Theme props
+  primaryColor?: string;
+  themeName?: 'rose' | 'blue' | 'emerald';
+  icon?: React.ReactNode;
+  titlePrefix?: string;
+  finalMessage?: string;
+  finalSubtitle?: string;
 }
 
-export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewProps) {
+export function ReceiverView({ 
+  user, 
+  appreciations, 
+  hasKeyBlob,
+  primaryColor = '#E91E63',
+  themeName = 'rose',
+  icon,
+  titlePrefix = "A LOVE LETTER",
+  finalMessage = "I LOVE YOU!",
+  finalSubtitle
+}: ReceiverViewProps) {
   const {
     stage,
     currentIndex,
@@ -117,6 +135,14 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
     setShowConfetti(true);
   };
 
+  const colorClasses: Record<string, string> = {
+    rose: 'rose',
+    blue: 'blue',
+    emerald: 'emerald'
+  };
+
+  const c = colorClasses[themeName] || 'rose';
+
   if (isUnlocking) {
      return (
        <div className="min-h-screen bg-black flex items-center justify-center font-montserrat px-6">
@@ -126,9 +152,9 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
              className="mb-6 flex justify-center"
            >
-              <Heart size={64} fill="#E91E63" className="text-[#E91E63] blur-[1px]" />
+              {icon || <Heart size={64} style={{ color: primaryColor }} className="blur-[1px]" fill={primaryColor} />}
            </motion.div>
-           <p className="text-white/60 font-black uppercase tracking-[0.3em] text-xs">Unlocking your memories...</p>
+           <p className="text-white/60 font-bold uppercase tracking-[0.3em] text-xs">Unlocking your memories...</p>
          </div>
        </div>
      );
@@ -139,11 +165,11 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
         <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 font-montserrat">
              <div className="max-w-md w-full bg-[#0a0a0a] border border-white/10 rounded-3xl p-10 shadow-2xl backdrop-blur-xl text-center">
                  <div className="mb-8 flex justify-center">
-                     <div className="p-5 bg-rose-500/10 rounded-2xl">
-                         <Lock size={32} className="text-rose-500" />
+                     <div className={`p-5 rounded-2xl bg-${c}-500/10`}>
+                         <Lock size={32} className={`text-${c}-500`} />
                      </div>
                  </div>
-                 <h2 className="text-3xl font-black text-white mb-2 tracking-tighter">Private Notes</h2>
+                 <h2 className="text-3xl font-bold text-white mb-2 tracking-tighter">Private Notes</h2>
                  <p className="text-white/40 mb-8 text-sm font-medium leading-relaxed">
                      To read what <span className="text-white font-bold">{user.sender_name}</span> wrote, please enter the secret key shared with you.
                  </p>
@@ -155,12 +181,12 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                             value={manualKeyInput}
                             onChange={(e) => setManualKeyInput(e.target.value)}
                             placeholder="Enter Secret Key"
-                            className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white placeholder:text-white/20 focus:outline-none focus:border-rose-500 transition-all font-mono text-sm"
+                            className={`w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white placeholder:text-white/20 focus:outline-none transition-all font-mono text-sm focus:border-${c}-500`}
                             required
                         />
                      </div>
-                     {unlockError && <p className="text-rose-500 text-xs font-bold uppercase tracking-widest">{unlockError}</p>}
-                     <button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-rose-900/20">
+                     {unlockError && <p className={`text-${c}-500 text-xs font-bold uppercase tracking-widest`}>{unlockError}</p>}
+                     <button type="submit" className={`w-full bg-${c}-600 hover:bg-${c}-700 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-${c}-900/20`}>
                          Unlock My Notes
                          <Sparkles size={18} />
                      </button>
@@ -173,6 +199,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
   return (
     <div className="min-h-screen bg-black text-white font-montserrat overflow-hidden relative">
       {showConfetti && <Confetti />}
+      <FallingHearts color={primaryColor} icon={icon} />
 
       <AnimatePresence mode="wait">
         {/* ── ENVELOPE STAGE ── */}
@@ -188,7 +215,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="inline-block px-4 py-1.5 bg-rose-500/10 rounded-full text-[10px] font-black uppercase tracking-[0.3em] text-rose-500 mb-8 border border-rose-500/20"
+                className={`inline-block px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.3em] mb-8 border bg-${c}-500/10 text-${c}-500 border-${c}-500/20`}
               >
                 Personal Message Shared
               </motion.div>
@@ -197,10 +224,10 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.2, type: "spring" }}
-                className="text-5xl md:text-7xl font-black mb-12 tracking-tighter leading-none"
+                className="text-5xl md:text-7xl font-bold mb-12 tracking-tighter leading-none"
               >
-                A LOVE LETTER <br />
-                FROM <span className="text-rose-500">{user.sender_name.toUpperCase()}</span>
+                {titlePrefix} <br />
+                FROM <span className={`text-${c}-500`}>{user.sender_name.toUpperCase()}</span>
               </motion.h1>
 
               {/* Modern Envelope */}
@@ -214,24 +241,28 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                  <motion.div 
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className="w-48 h-32 md:w-64 md:h-44 bg-rose-600 rounded-3xl mx-auto shadow-[0_30px_60px_-15px_rgba(233,30,99,0.5)] flex items-center justify-center relative overflow-hidden"
+                    className={`w-48 h-32 md:w-64 md:h-44 bg-${c}-600 rounded-3xl mx-auto shadow-[0_30px_60px_-15px_rgba(30,144,255,0.5)] flex items-center justify-center relative overflow-hidden`}
+                    style={{ 
+                         backgroundColor: primaryColor,
+                         boxShadow: `0 30px 60px -15px ${primaryColor}66`
+                    }}
                  >
                     <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    <Heart size={48} fill="white" className="text-white relative z-10 drop-shadow-2xl" />
+                    {icon || <Heart size={48} fill="white" className="text-white relative z-10 drop-shadow-2xl" />}
                     <div className="absolute top-0 inset-x-0 h-1/2 bg-white/5 skew-y-6 -translate-y-4" />
                  </motion.div>
                  
                  <motion.p 
                     animate={{ opacity: [0.3, 0.7, 0.3] }}
                     transition={{ duration: 2, repeat: Infinity }}
-                    className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mt-10"
+                    className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40 mt-10"
                  >
-                    Tap to open your heart 💌
+                    Tap to open 💌
                  </motion.p>
               </motion.div>
 
               {/* Ambient Glow */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[500px] bg-rose-500/10 blur-[150px] -z-10" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[500px] blur-[150px] -z-10" style={{ backgroundColor: `${primaryColor}1a` }} />
             </div>
           </motion.div>
         )}
@@ -253,7 +284,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
               }}
               transition={{ duration: 2, ease: "anticipate" }}
             >
-              <Heart size={120} fill="#E91E63" className="text-[#E91E63] blur-[1px]" />
+              {icon || <Heart size={120} style={{ color: primaryColor }} fill={primaryColor} className="blur-[1px]" />}
             </motion.div>
           </motion.div>
         )}
@@ -267,7 +298,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
             exit={{ opacity: 0 }}
             className="flex flex-col items-center justify-center min-h-screen px-6"
           >
-            <div className="absolute top-12 text-[10px] font-black uppercase tracking-[0.4em] text-white/30">
+            <div className="absolute top-12 text-[10px] font-bold uppercase tracking-[0.4em] text-white/30">
                Note {currentIndex + 1} of {decryptedAppreciations.length}
             </div>
 
@@ -294,7 +325,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                   )}
 
                   <div className="text-center space-y-8">
-                      <blockquote className="text-3xl md:text-5xl font-black text-white italic leading-[1.1] tracking-tight">
+                      <blockquote className="text-3xl md:text-5xl font-bold text-white italic leading-[1.1] tracking-tight">
                         &ldquo;{decryptedAppreciations[currentIndex].content}&rdquo;
                       </blockquote>
                       
@@ -303,14 +334,14 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                            <Heart 
                               key={i} 
                               size={20} 
-                              fill={i < (decryptedAppreciations[currentIndex].rating || 0) ? '#E91E63' : 'transparent'} 
-                              className={i < (decryptedAppreciations[currentIndex].rating || 0) ? 'text-[#E91E63]' : 'text-white/10'} 
+                              fill={i < (decryptedAppreciations[currentIndex].rating || 0) ? primaryColor : 'transparent'} 
+                              style={{ color: i < (decryptedAppreciations[currentIndex].rating || 0) ? primaryColor : 'rgba(255,255,255,0.1)' }}
                            />
                         ))}
                       </div>
 
                       {decryptedAppreciations[currentIndex].category && (
-                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/5 text-[10px] font-black tracking-widest uppercase text-white/40">
+                        <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/5 text-[10px] font-bold tracking-widest uppercase text-white/40">
                           {CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.emoji}
                           <span>{CATEGORY_INFO[decryptedAppreciations[currentIndex].category as Category]?.label}</span>
                         </div>
@@ -320,7 +351,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
               )}
             </AnimatePresence>
 
-            <button onClick={handleSkipToEnd} className="absolute bottom-12 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors">
+            <button onClick={handleSkipToEnd} className="absolute bottom-12 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/30 hover:text-white transition-colors">
               Skip Reveal Flow
               <ChevronDown size={14} className="animate-bounce" />
             </button>
@@ -342,7 +373,13 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                 transition={{ type: 'spring', damping: 12, stiffness: 100 }}
                 className="relative inline-block"
               >
-                <Heart size={100} fill="#E91E63" className="text-[#E91E63] drop-shadow-[0_0_40px_rgba(233,30,99,0.4)]" />
+                {icon ? (
+                    <div style={{ color: primaryColor, filter: `drop-shadow(0 0 40px ${primaryColor}66)` }}>
+                        {icon}
+                    </div>
+                ) : (
+                    <Heart size={100} style={{ color: primaryColor, filter: `drop-shadow(0 0 40px ${primaryColor}66)` }} fill={primaryColor} />
+                )}
                 <motion.div 
                    animate={{ scale: [1, 1.4, 1], opacity: [0.5, 0.8, 0.5] }}
                    transition={{ duration: 2, repeat: Infinity }}
@@ -357,9 +394,9 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
-                  className="text-5xl md:text-7xl font-black tracking-tighter"
+                  className="text-5xl md:text-7xl font-bold tracking-tighter"
                 >
-                  I LOVE YOU! 💕
+                  {finalMessage}
                 </motion.h2>
 
                 <motion.p
@@ -368,7 +405,7 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                   transition={{ delay: 0.4 }}
                   className="text-lg md:text-xl text-white/50 font-medium max-w-lg mx-auto leading-relaxed"
                 >
-                  {user.sender_name} poured their heart out with {decryptedAppreciations.length} special notes just for you.
+                  {finalSubtitle || `${user.sender_name} shared ${decryptedAppreciations.length} special notes just for you.`}
                 </motion.p>
               </div>
 
@@ -380,18 +417,18 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
                 className="grid grid-cols-3 gap-4 max-w-xl mx-auto py-8 px-8 bg-white/5 border border-white/10 rounded-3xl"
               >
                 <div className="text-center">
-                  <p className="text-4xl font-black text-rose-500 mb-1">{decryptedAppreciations.length}</p>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Notes</p>
+                  <p className={`text-4xl font-bold mb-1 text-${c}-500`} style={{ color: primaryColor }}>{decryptedAppreciations.length}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">Notes</p>
                 </div>
                 <div className="w-px h-12 bg-white/10 mx-auto" />
                 <div className="text-center">
-                  <p className="text-4xl font-black text-emerald-500 mb-1">{avgRating}</p>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Rating</p>
+                  <p className="text-4xl font-bold text-emerald-500 mb-1">{avgRating}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">Rating</p>
                 </div>
                 <div className="w-px h-12 bg-white/10 mx-auto hidden sm:block" />
                 <div className="text-center hidden sm:block">
-                  <p className="text-4xl font-black text-amber-500 mb-1">{totalRating}</p>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Hearts</p>
+                  <p className="text-4xl font-bold text-amber-500 mb-1">{totalRating}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">Points</p>
                 </div>
               </motion.div>
 
@@ -404,24 +441,25 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
               >
                 <motion.button
                   onClick={() => setShowReturnModal(true)}
-                  className="flex-1 w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-105 active:scale-95 shadow-xl shadow-rose-900/20 uppercase tracking-widest text-sm"
+                  className={`flex-1 w-full text-white font-bold py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-105 active:scale-95 shadow-xl uppercase tracking-widest text-sm bg-${c}-600 hover:bg-${c}-700 shadow-${c}-900/20`}
+                  style={{ backgroundColor: primaryColor }}
                 >
                   <Send size={20} />
-                  Send a Return Message
+                  Send Response
                 </motion.button>
 
                 <Link
                   href="/"
-                  className="flex-1 w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm"
+                  className="flex-1 w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm"
                 >
                   <ExternalLink size={20} className="text-white/40" />
-                  Create My Own Link
+                  Try AppreciateYourOrg
                 </Link>
               </motion.div>
             </div>
 
             {/* Ambient Background Glow */}
-            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-96 bg-rose-600/10 blur-[150px] -z-10" />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-96 blur-[150px] -z-10" style={{ backgroundColor: `${primaryColor}1a` }} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -433,6 +471,8 @@ export function ReceiverView({ user, appreciations, hasKeyBlob }: ReceiverViewPr
             isOpen={showReturnModal}
             onClose={() => setShowReturnModal(false)}
             user={user}
+            primaryColor={primaryColor}
+            icon={icon}
           />
         )}
       </AnimatePresence>

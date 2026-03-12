@@ -10,9 +10,18 @@ interface AppreciationCardProps {
   index: number;
   onDelete: (id: string, userId: string) => void;
   userId: string;
+  primaryColor?: string;
+  icon?: React.ReactNode;
 }
 
-export function AppreciationCard({ appreciation, index, onDelete, userId }: AppreciationCardProps) {
+export function AppreciationCard({ 
+  appreciation, 
+  index, 
+  onDelete, 
+  userId,
+  primaryColor = '#E91E63',
+  icon 
+}: AppreciationCardProps) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.98 }}
@@ -48,23 +57,24 @@ export function AppreciationCard({ appreciation, index, onDelete, userId }: Appr
           <div className="flex flex-wrap items-center gap-6 pt-2">
             <div className="flex items-center gap-1 bg-white/5 px-3 py-1.5 rounded-full border border-white/5">
               {Array.from({ length: 10 }, (_, i) => (
-                <Heart 
-                    key={i} 
-                    size={14} 
-                    fill={i < (appreciation.rating || 0) ? '#E91E63' : 'transparent'} 
-                    className={i < (appreciation.rating || 0) ? 'text-[#E91E63]' : 'text-white/10'} 
-                />
+                <div key={i} className="transition-colors">
+                  {i < (appreciation.rating || 0) ? (
+                    icon || <Heart size={14} fill={primaryColor} style={{ color: primaryColor }} />
+                  ) : (
+                    <Heart size={14} className="text-white/10" />
+                  )}
+                </div>
               ))}
             </div>
 
             {appreciation.category && (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/50">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-[10px] font-bold uppercase tracking-widest text-white/50">
                 <span>{CATEGORY_INFO[appreciation.category as Category]?.emoji}</span>
                 <span>{CATEGORY_INFO[appreciation.category as Category]?.label || appreciation.category}</span>
               </div>
             )}
             
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/20 ml-auto pt-1">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-white/20 ml-auto pt-1">
                 {new Date(appreciation.created_at!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
             </p>
           </div>
@@ -76,14 +86,17 @@ export function AppreciationCard({ appreciation, index, onDelete, userId }: Appr
           whileTap={{ scale: 0.9 }}
           onClick={() => onDelete(appreciation.id, userId)}
           className="opacity-0 group-hover:opacity-100 p-3 rounded-2xl bg-white/5 text-white/20 transition-all duration-300 shadow-xl"
-          title="Delete memory"
+          title="Delete note"
         >
           <Trash2 size={16} />
         </motion.button>
       </div>
 
       {/* Decorative Glow */}
-      <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/0 group-hover:bg-rose-500/5 blur-3xl transition-all duration-700 rounded-full" />
+      <div 
+        className="absolute top-0 right-0 w-24 h-24 blur-3xl transition-all duration-700 rounded-full opacity-0 group-hover:opacity-10" 
+        style={{ backgroundColor: primaryColor }}
+      />
     </motion.div>
   );
 }

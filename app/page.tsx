@@ -80,7 +80,11 @@ export default function MainLanding() {
       
       <div className="relative z-20 flex-1 flex flex-col">
         <LandingHeader />
-        <LandingHero currentSlide={SLIDES[currentSlide]} />
+        <LandingHero 
+          currentSlide={SLIDES[currentSlide]} 
+          onNext={() => setCurrentSlide((prev) => (prev + 1) % SLIDES.length)}
+          onPrev={() => setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
+        />
         <LandingFooter 
           slidesCount={SLIDES.length} 
           currentSlide={currentSlide} 

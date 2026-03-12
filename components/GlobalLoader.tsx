@@ -6,9 +6,11 @@ import { Heart } from 'lucide-react';
 
 interface GlobalLoaderProps {
   onComplete: () => void;
+  color?: string;
+  icon?: React.ReactNode;
 }
 
-export function GlobalLoader({ onComplete }: GlobalLoaderProps) {
+export function GlobalLoader({ onComplete, color = '#E91E63', icon }: GlobalLoaderProps) {
   const [percentage, setPercentage] = useState(0);
   const [isFading, setIsFading] = useState(false);
 
@@ -37,26 +39,27 @@ export function GlobalLoader({ onComplete }: GlobalLoaderProps) {
     >
       {/* Pulsing heart icon */}
       <motion.div
-        className="mb-1 filter drop-shadow-[0_0_24px_rgba(233,30,99,0.5)]"
+        className="mb-1"
+        style={{ filter: `drop-shadow(0 0 24px ${color}80)` }}
         animate={{ scale: [1, 1.2, 1] }}
         transition={{ duration: 0.8, repeat: Infinity, ease: 'easeInOut' }}
       >
-        <Heart size={48} className="text-[#E91E63]" fill="currentColor" />
+        {icon || <Heart size={48} style={{ color }} fill="currentColor" />}
       </motion.div>
 
       {/* Percentage number */}
       <div className="flex items-baseline gap-1 font-inter">
-        <span className="text-9xl md:text-[140px] font-black text-white tracking-tighter leading-none tabular-nums">
+        <span className="text-9xl md:text-[140px] font-bold text-white tracking-tighter leading-none tabular-nums">
             {percentage}
         </span>
-        <span className="text-4xl md:text-5xl font-black text-[#E91E63]">%</span>
+        <span className="text-4xl md:text-5xl font-bold tabular-nums" style={{ color }}>%</span>
       </div>
 
       {/* Progress track */}
       <div className="w-60 h-1 bg-white/10 rounded-full overflow-hidden">
         <motion.div
-          className="h-full bg-[#E91E63] rounded-full"
-          style={{ width: `${percentage}%` }}
+          className="h-full rounded-full"
+          style={{ width: `${percentage}%`, backgroundColor: color }}
         />
       </div>
 

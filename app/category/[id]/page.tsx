@@ -110,7 +110,7 @@ export default function CategoryPage() {
         {/* Navigation */}
         <button 
           onClick={() => router.back()}
-          className="absolute top-12 left-8 md:left-12 flex items-center gap-2 text-white/50 hover:text-white transition-all uppercase tracking-[0.2em] text-[10px] font-black group"
+          className="absolute top-12 left-8 md:left-12 flex items-center gap-2 text-white/50 hover:text-white transition-all uppercase tracking-[0.2em] text-[10px] font-bold group"
         >
           <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
           Back to Home
@@ -122,14 +122,14 @@ export default function CategoryPage() {
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         >
           <div 
-            className="inline-flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.4em] mb-8 px-8 py-3 rounded-full bg-white/5 backdrop-blur-xl border border-white/10"
+            className="inline-flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.4em] mb-8 px-8 py-3 rounded-full bg-white/5 backdrop-blur-xl border border-white/10"
             style={{ color: data.color, borderColor: `${data.color}33` }}
           >
             {data.icon}
             <span>{data.title}</span>
           </div>
 
-          <h1 className="text-6xl md:text-8xl font-black mb-8 tracking-tighter uppercase leading-[0.9]">
+          <h1 className="text-6xl md:text-8xl font-bold mb-8 tracking-tighter uppercase leading-[0.9]">
             {data.title} <br />
             <span className="text-white/20">Experience</span>
           </h1>
@@ -148,7 +148,7 @@ export default function CategoryPage() {
                 className="bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-3xl"
               >
                 <div className="mb-4" style={{ color: data.color }}>{feature.icon}</div>
-                <p className="text-xs font-black uppercase tracking-widest text-white/70">{feature.text}</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-white/70">{feature.text}</p>
               </motion.div>
             ))}
           </div>
@@ -156,7 +156,7 @@ export default function CategoryPage() {
           <div className="flex flex-col sm:flex-row items-center gap-6">
             <Link 
               href={id === 'lovers' ? '/lovers' : '#'}
-              className="w-full sm:w-auto px-12 py-6 rounded-full text-white text-lg font-black transition-all hover:scale-105 active:scale-95 shadow-2xl tracking-[0.1em] uppercase overflow-hidden relative group text-center"
+              className="w-full sm:w-auto px-12 py-6 rounded-full text-white text-lg font-bold transition-all hover:scale-105 active:scale-95 shadow-2xl tracking-[0.1em] uppercase overflow-hidden relative group text-center"
               style={{ backgroundColor: data.color }}
             >
               <span className="relative z-10">Get Started</span>

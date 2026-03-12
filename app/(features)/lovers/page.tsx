@@ -25,7 +25,13 @@ export default function LoversLanding() {
     <div className="min-h-screen bg-black text-white flex flex-col relative overflow-hidden font-montserrat">
       {/* ── GLOBAL LOADER ── */}
       <AnimatePresence>
-        {loading && <GlobalLoader onComplete={handleLoaderComplete} />}
+        {loading && (
+          <GlobalLoader 
+            onComplete={handleLoaderComplete} 
+            color="#E91E63" 
+            icon={<Heart size={48} className="text-[#E91E63]" fill="currentColor" />}
+          />
+        )}
       </AnimatePresence>
 
       {/* ── MAIN PAGE ── */}
@@ -71,7 +77,13 @@ export default function LoversLanding() {
             <AnimatePresence mode="wait">
               {/* ── WELCOME / HERO ── */}
               {mode === 'welcome' && (
-                <WelcomeMode onStart={() => setMode('register')} />
+                <WelcomeMode 
+                  onStart={() => setMode('register')} 
+                  title={<>Welcome to <span className="text-[#e91e63]">Appreciate Your Lover</span></>}
+                  description="Create beautiful collections of things you appreciate about your lover and send them as a heart-warming surprise 💝"
+                  color="#e91e63"
+                  icon={<Heart size={72} fill="#E91E63" color="#E91E63" />}
+                />
               )}
 
               {/* ── REGISTER VIEW ── */}

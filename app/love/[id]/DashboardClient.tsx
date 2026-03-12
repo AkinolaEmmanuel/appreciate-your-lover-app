@@ -27,9 +27,20 @@ interface DashboardClientProps {
   user: User;
   initialAppreciations: Appreciation[];
   hasKeyBlob: boolean;
+  // Theme props
+  primaryColor?: string;
+  themeName?: 'rose' | 'blue' | 'emerald';
+  icon?: React.ReactNode;
 }
 
-export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: DashboardClientProps) {
+export function DashboardClient({ 
+  user, 
+  initialAppreciations, 
+  hasKeyBlob,
+  primaryColor = '#E91E63',
+  themeName = 'rose',
+  icon
+}: DashboardClientProps) {
   const {
     isAddingOpen,
     isIdeasOpen,
@@ -122,37 +133,45 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
     toast.success('Link copied to clipboard! 📋');
   };
 
+  const colorClasses: Record<string, string> = {
+    rose: 'rose',
+    blue: 'blue',
+    emerald: 'emerald'
+  };
+
+  const c = colorClasses[themeName] || 'rose';
+
   if (isUnlocking && !encryptionKey) {
       return (
         <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 font-montserrat">
              <div className="max-w-md w-full bg-[#0a0a0a] border border-white/10 rounded-3xl p-10 shadow-2xl backdrop-blur-xl text-center">
-                 <div className="mb-8 flex justify-center">
-                     <div className="p-5 bg-rose-500/10 rounded-2xl">
-                         <LogOut size={32} className="text-rose-500 transform rotate-180" />
-                     </div>
-                 </div>
-                 <h2 className="text-3xl font-black text-white mb-2 tracking-tighter">Unlock Dashboard</h2>
-                 <p className="text-white/40 mb-8 text-sm font-medium leading-relaxed">
-                     Paste your secret key below to access your private love linked notes.
-                 </p>
-                 <form onSubmit={handleManualUnlock} className="space-y-4">
-                     <div className="relative">
-                        <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={18} />
-                        <input 
-                            type="text" 
-                            value={manualKeyInput}
-                            onChange={(e) => setManualKeyInput(e.target.value)}
-                            placeholder="Your Secret Key"
-                            className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white placeholder:text-white/20 focus:outline-none focus:border-rose-500 transition-all font-mono text-sm"
-                            required
-                        />
-                     </div>
-                     {unlockError && <p className="text-rose-500 text-xs font-bold uppercase tracking-widest">{unlockError}</p>}
-                     <button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-rose-900/20">
-                         Unlock Notes
-                         <Sparkles size={18} />
-                     </button>
-                 </form>
+                  <div className="mb-8 flex justify-center">
+                      <div className={`p-5 rounded-2xl bg-${c}-500/10`}>
+                          <LogOut size={32} className={`text-${c}-500 transform rotate-180`} />
+                      </div>
+                  </div>
+                  <h2 className="text-3xl font-bold text-white mb-2 tracking-tighter">Unlock Dashboard</h2>
+                  <p className="text-white/40 mb-8 text-sm font-medium leading-relaxed">
+                      Paste your secret key below to access your private notes.
+                  </p>
+                  <form onSubmit={handleManualUnlock} className="space-y-4">
+                      <div className="relative">
+                         <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={18} />
+                         <input 
+                             type="text" 
+                             value={manualKeyInput}
+                             onChange={(e) => setManualKeyInput(e.target.value)}
+                             placeholder="Your Secret Key"
+                             className={`w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white placeholder:text-white/20 focus:outline-none transition-all font-mono text-sm focus:border-${c}-500`}
+                             required
+                         />
+                      </div>
+                      {unlockError && <p className={`text-${c}-500 text-xs font-bold uppercase tracking-widest`}>{unlockError}</p>}
+                      <button type="submit" className={`w-full text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl bg-${c}-600 hover:bg-${c}-700 shadow-${c}-900/20`}>
+                          Unlock Notes
+                          <Sparkles size={18} />
+                      </button>
+                  </form>
              </div>
         </div>
       );
@@ -169,11 +188,11 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
       <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-5xl mx-auto px-6 h-20 md:h-24 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="p-2.5 bg-rose-500/10 rounded-xl">
-               <Heart size={24} fill="#E91E63" className="text-[#E91E63]" />
+            <div className={`p-2.5 rounded-xl`} style={{ backgroundColor: `${primaryColor}1a` }}>
+               {icon || <Heart size={24} fill={primaryColor} style={{ color: primaryColor }} />}
             </div>
             <div>
-              <h1 className="text-lg md:text-xl font-black tracking-tight">{user.sender_name}&apos;s Notes</h1>
+              <h1 className="text-lg md:text-xl font-bold tracking-tight">{user.sender_name}&apos;s Notes</h1>
               <p className="text-[10px] md:text-xs font-bold text-white/40 uppercase tracking-widest">Linked to {user.lover_name}</p>
             </div>
           </div>
@@ -192,7 +211,7 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
       {/* Main Container */}
       <main className="max-w-3xl mx-auto px-6 py-12 md:py-16 space-y-12 relative">
         {/* Ambient Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-96 bg-rose-500/5 blur-[120px] pointer-events-none -z-10" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-96 blur-[120px] pointer-events-none -z-10" style={{ backgroundColor: `${primaryColor}1a` }} />
 
         {/* Stats & Greeting */}
         <motion.div
@@ -201,20 +220,20 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
           className="bg-[#0a0a0a] border border-white/10 rounded-3xl p-8 md:p-10 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8"
         >
           <div className="text-center md:text-left">
-            <h2 className="text-3xl font-black text-white mb-2 tracking-tight">Hey {user.sender_name}! 👋</h2>
+            <h2 className="text-3xl font-bold text-white mb-2 tracking-tight">Hey {user.sender_name}! 👋</h2>
             <p className="text-white/50 font-medium leading-relaxed max-w-sm">
-              Keep building your collection of everything you love about {user.lover_name}.
+              Keep building your collection of appreciation for {user.lover_name}.
             </p>
           </div>
           <div className="flex items-center gap-10">
             <div className="text-center">
-              <p className="text-4xl font-black text-rose-500 mb-1">{appreciations.length}</p>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">Notes</p>
+              <p className="text-4xl font-bold mb-1" style={{ color: primaryColor }}>{appreciations.length}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">Notes</p>
             </div>
             <div className="w-px h-12 bg-white/10" />
             <div className="text-center">
-              <p className="text-4xl font-black text-emerald-500 mb-1">{avgRating}</p>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">Rating</p>
+              <p className="text-4xl font-bold text-emerald-500 mb-1">{avgRating}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">Rating</p>
             </div>
           </div>
         </motion.div>
@@ -223,16 +242,20 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <motion.button
             onClick={() => toggleAdding(true)}
-            className="group relative bg-rose-600 hover:bg-rose-700 py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-rose-900/20 overflow-hidden"
+            className="group relative py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl overflow-hidden text-white"
+            style={{ 
+                backgroundColor: primaryColor,
+                boxShadow: `0 10px 30px ${primaryColor}4d`
+            }}
           >
             <Plus size={20} className="relative z-10" />
-            <span className="font-black uppercase tracking-widest text-sm relative z-10">Add Appreciation</span>
+            <span className="font-bold uppercase tracking-widest text-sm relative z-10">Add Appreciation</span>
             <div className="absolute inset-0 bg-white/10 -translate-x-full group-hover:translate-x-0 transition-transform duration-300" />
           </motion.button>
           
           <motion.button
             onClick={() => toggleIdeas(true)}
-            className="bg-white/5 hover:bg-white/10 border border-white/10 py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] font-black uppercase tracking-widest text-sm text-white/70 hover:text-white"
+            className="bg-white/5 hover:bg-white/10 border border-white/10 py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] font-bold uppercase tracking-widest text-sm text-white/70 hover:text-white"
           >
             <Lightbulb size={20} className="text-amber-500/60" />
             Steal an Idea
@@ -247,6 +270,8 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                 userId={user.id}
                 onAdd={addAppreciation}
                 isSubmitting={isAdding}
+                primaryColor={primaryColor}
+                icon={icon}
               />
               <button 
                 onClick={() => toggleAdding(false)}
@@ -262,8 +287,10 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
         <div className="space-y-6">
            {appreciations.length === 0 ? (
                 <div className="py-20 text-center bg-white/5 rounded-3xl border-2 border-dashed border-white/10 opacity-60">
-                  <Heart size={44} className="text-white/10 mx-auto mb-4" />
-                  <p className="text-lg font-bold text-white/50 mb-1 leading-relaxed px-10">No love notes yet. Start writing something special!</p>
+                  <div className="mx-auto mb-4 text-white/10">
+                    {icon || <Heart size={44} />}
+                  </div>
+                  <p className="text-lg font-bold text-white/50 mb-1 leading-relaxed px-10">No notes yet. Start writing something special!</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-6">
@@ -274,6 +301,8 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                         index={index}
                         onDelete={(id) => removeAppreciation(id)}
                         userId={user.id}
+                        primaryColor={primaryColor}
+                        icon={icon}
                     />
                     ))}
                 </div>
@@ -286,32 +315,34 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
             initial={{ opacity: 0, scale: 0.98 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="bg-[#0a0a0a] border border-rose-500/20 rounded-3xl p-8 md:p-10 shadow-2xl relative overflow-hidden"
+            className={`bg-[#0a0a0a] border rounded-3xl p-8 md:p-10 shadow-2xl relative overflow-hidden`}
+            style={{ borderColor: `${primaryColor}33` }}
           >
-            <div className="absolute top-0 right-0 p-12 bg-rose-500/5 blur-[80px] rounded-full pointer-events-none" />
+            <div className="absolute top-0 right-0 p-12 blur-[80px] rounded-full pointer-events-none" style={{ backgroundColor: `${primaryColor}1a` }} />
             
             <div className="flex items-center gap-4 mb-6">
-              <div className="p-3 bg-rose-500/10 rounded-xl">
-                 <Send size={24} className="text-rose-500" />
+              <div className="p-3 rounded-xl" style={{ backgroundColor: `${primaryColor}1a` }}>
+                 <Send size={24} style={{ color: primaryColor }} />
               </div>
-              <h3 className="text-2xl font-black text-white tracking-tight">Send to {user.lover_name}</h3>
+              <h3 className="text-2xl font-bold text-white tracking-tight">Share with {user.lover_name}</h3>
             </div>
 
             <p className="text-lg text-white/60 leading-relaxed mb-10 font-medium">
-              Ready to reveal your feelings? Send your collection now or schedule it for <span className="text-white font-bold">Valentine&apos;s Day (Feb 14th)</span> for the ultimate surprise.
+              Ready to reveal your appreciation? Send your collection now or schedule it for a special surprise delivery.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10">
               <button
                 onClick={() => setSendMode('now')}
-                className={`flex flex-col items-center justify-center p-8 rounded-3xl border-2 transition-all gap-4 text-center ${sendMode === 'now' ? 'bg-rose-500 border-rose-500 shadow-xl shadow-rose-900/40 text-white' : 'bg-white/5 border-white/10 text-white/50 hover:border-white/20'}`}
+                style={sendMode === 'now' ? { backgroundColor: primaryColor, borderColor: primaryColor, boxShadow: `0 10px 30px ${primaryColor}66` } : {}}
+                className={`flex flex-col items-center justify-center p-8 rounded-3xl border-2 transition-all gap-4 text-center ${sendMode === 'now' ? 'text-white' : 'bg-white/5 border-white/10 text-white/50 hover:border-white/20'}`}
               >
                 <div className={`p-4 rounded-2xl ${sendMode === 'now' ? 'bg-white/20' : 'bg-white/5 group-hover:bg-white/10'}`}>
                   <Send size={24} />
                 </div>
                 <div>
-                   <p className={`font-black uppercase tracking-widest text-xs mb-1 ${sendMode === 'now' ? 'text-white/80' : 'text-white/30'}`}>Option 01</p>
-                   <p className="text-xl font-black">SEND NOW</p>
+                   <p className={`font-bold uppercase tracking-widest text-xs mb-1 ${sendMode === 'now' ? 'text-white/80' : 'text-white/30'}`}>Option 01</p>
+                   <p className="text-xl font-bold uppercase tracking-tight">Send Now</p>
                 </div>
               </button>
               
@@ -323,10 +354,10 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                   <Calendar size={24} />
                 </div>
                 <div>
-                  <p className={`font-black uppercase tracking-widest text-xs mb-1 ${sendMode === 'valentine' ? 'text-white/80' : 'text-white/30'}`}>Option 02</p>
-                  <p className="text-xl font-black">VALENTINE&apos;S</p>
+                  <p className={`font-bold uppercase tracking-widest text-xs mb-1 ${sendMode === 'valentine' ? 'text-white/80' : 'text-white/30'}`}>Option 02</p>
+                  <p className="text-xl font-bold uppercase tracking-tight">Schedule</p>
                 </div>
-                <div className="absolute top-4 right-4 bg-amber-500/20 text-amber-500 text-[8px] font-black px-2 py-1 rounded border border-amber-500/20 tracking-tighter">RECOMMENDED</div>
+                <div className="absolute top-4 right-4 bg-amber-500/20 text-amber-500 text-[8px] font-bold px-2 py-1 rounded border border-amber-500/20 tracking-tighter">RECOMMENDED</div>
               </button>
             </div>
 
@@ -344,7 +375,7 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                          <AlertCircle size={20} className="text-amber-500 mt-0.5 shrink-0" />
                          <p className="text-sm text-white/70 leading-relaxed font-medium">
                             {sendMode === 'valentine'
-                              ? `We'll personally deliver your love notes to ${user.lover_email} on February 14th with a special digital reveal.`
+                              ? `We'll personally deliver your notes to ${user.lover_email} on a scheduled date with a special digital reveal.`
                               : `We'll send an email to ${user.lover_email} right now with a secure link to your private collection.`
                             }
                          </p>
@@ -354,7 +385,8 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                         <button
                           onClick={handleSend}
                           disabled={isSending}
-                          className={`flex-1 w-full font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl ${sendMode === 'now' ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-900/20' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-900/20'}`}
+                          style={!isSending ? { backgroundColor: sendMode === 'now' ? primaryColor : '#059669', boxShadow: `0 10px 30px ${sendMode === 'now' ? primaryColor : '#059669'}33` } : {}}
+                          className={`flex-1 w-full font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm text-white disabled:opacity-50`}
                         >
                           {isSending ? (
                             <Sparkles size={20} className="animate-spin text-white/50" />
@@ -380,14 +412,14 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                          {sendStatus.type === 'error' ? <AlertCircle size={40} /> : <Sparkles size={40} />}
                       </div>
                       <div>
-                         <p className={`text-2xl font-black mb-2 tracking-tight ${sendStatus.type === 'error' ? 'text-rose-500' : 'text-emerald-500'}`}>
-                            {sendStatus.type === 'error' ? 'Oops! Connection Error' : 'Love notes on the way!'}
+                         <p className={`text-2xl font-bold mb-2 tracking-tight ${sendStatus.type === 'error' ? 'text-rose-500' : 'text-emerald-500'}`}>
+                            {sendStatus.type === 'error' ? 'Oops! Connection Error' : 'Notes on the way!'}
                          </p>
                          <p className="text-white/60 font-medium max-w-sm">{sendStatus.message}</p>
                       </div>
                       <button 
                          onClick={() => { setSendMode(null); clearSendStatus(); }} 
-                         className="px-10 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-white font-black text-xs uppercase tracking-widest transition-all"
+                         className="px-10 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-white font-bold text-xs uppercase tracking-widest transition-all"
                       >
                          Dismiss
                       </button>
@@ -406,7 +438,7 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
               <div className="p-3 bg-emerald-500/10 rounded-xl">
                  <MessageCircleHeart size={24} className="text-emerald-500" />
               </div>
-              <h3 className="text-2xl font-black text-white tracking-tight">Messages from {user.lover_name}</h3>
+              <h3 className="text-2xl font-bold text-white tracking-tight">Messages from {user.lover_name}</h3>
             </div>
             
             <div className="grid grid-cols-1 gap-6">
@@ -425,7 +457,7 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                   {msg.image_url && (
                     <div className="rounded-2xl overflow-hidden border border-white/10 aspect-video relative group">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={msg.image_url} alt="Return love note" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                      <img src={msg.image_url} alt="Return note" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     </div>
                   )}
@@ -433,10 +465,15 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
                   <div className="flex items-center justify-between pt-4 border-t border-white/5">
                       <div className="flex items-center gap-1">
                         {Array.from({ length: 10 }, (_, i) => (
-                           <Heart key={i} size={14} fill={i < (msg.rating || 0) ? '#E91E63' : 'transparent'} className={i < (msg.rating || 0) ? 'text-[#E91E63]' : 'text-white/10'} />
+                           <Heart 
+                              key={i} 
+                              size={14} 
+                              fill={i < (msg.rating || 0) ? primaryColor : 'transparent'} 
+                              style={{ color: i < (msg.rating || 0) ? primaryColor : 'rgba(255,255,255,0.1)' }} 
+                           />
                         ))}
                       </div>
-                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">
                         {new Date(msg.created_at!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                       </p>
                   </div>
@@ -447,9 +484,9 @@ export function DashboardClient({ user, initialAppreciations, hasKeyBlob }: Dash
         )}
 
         {/* Feature Teaser */}
-        <div className="text-center py-20 opacity-30 select-none">
-           <Heart size={32} className="mx-auto mb-4" />
-           <p className="text-xs font-black uppercase tracking-[0.4em]">Forever Connected</p>
+        <div className="text-center py-20 opacity-10 select-none">
+           {icon || <Heart size={32} />}
+           <p className="text-xs font-bold uppercase tracking-[0.4em] mt-4">Powered by Gratitude</p>
         </div>
       </main>
 

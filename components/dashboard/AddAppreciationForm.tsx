@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Sparkles, Plus, X, ImagePlus, Trash2 } from 'lucide-react';
+import { Sparkles, Plus, X, ImagePlus, Trash2, Heart, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDashboardStore } from '@/store/dashboardStore';
 import { HeartRating } from '@/components/ui/HeartRating';
@@ -12,9 +12,17 @@ interface AddAppreciationFormProps {
   userId: string;
   onAdd: (data: { content: string; rating: number; image?: File | null; userId: string }) => Promise<ActionResult>;
   isSubmitting: boolean;
+  primaryColor?: string;
+  icon?: React.ReactNode;
 }
 
-export function AddAppreciationForm({ userId, onAdd, isSubmitting }: AddAppreciationFormProps) {
+export function AddAppreciationForm({ 
+  userId, 
+  onAdd, 
+  isSubmitting, 
+  primaryColor = '#E91E63',
+  icon
+}: AddAppreciationFormProps) {
   const {
     isAddingOpen,
     draftContent,
@@ -75,14 +83,14 @@ export function AddAppreciationForm({ userId, onAdd, isSubmitting }: AddApprecia
       className="w-full"
     >
       <div className="bg-[#0e0e0e] border border-white/10 rounded-3xl p-8 shadow-3xl relative overflow-hidden group">
-        <div className="absolute top-0 right-0 p-12 bg-rose-500/5 blur-[80px] rounded-full pointer-events-none" />
+        <div className="absolute top-0 right-0 p-12 blur-[80px] rounded-full pointer-events-none" style={{ backgroundColor: `${primaryColor}1a` }} />
 
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
-             <div className="p-2 bg-rose-500/10 rounded-lg">
-                <Plus size={18} className="text-rose-500" />
+             <div className="p-2 rounded-lg" style={{ backgroundColor: `${primaryColor}1a` }}>
+                {icon || <Plus size={18} style={{ color: primaryColor }} />}
              </div>
-             <h3 className="text-xl font-black text-white tracking-tight">New Appreciation</h3>
+             <h3 className="text-xl font-bold text-white tracking-tight">New Note</h3>
           </div>
           <button 
             onClick={() => toggleAdding(false)} 
@@ -95,29 +103,37 @@ export function AddAppreciationForm({ userId, onAdd, isSubmitting }: AddApprecia
         <div className="space-y-8">
           {/* Text Area */}
           <div className="space-y-3">
-            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">The Message</label>
+            <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">The Message</label>
             <textarea
               value={draftContent}
               onChange={(e) => setDraft({ content: e.target.value })}
               placeholder="I appreciate you because..."
-              className="w-full bg-white/5 border border-white/10 rounded-2xl p-6 text-white text-lg placeholder:text-white/20 focus:outline-none focus:border-rose-500 transition-all min-h-[160px] resize-none font-medium leading-relaxed"
+              className="w-full bg-white/5 border border-white/10 rounded-2xl p-6 text-white text-lg placeholder:text-white/20 focus:outline-none transition-all min-h-[160px] resize-none font-medium leading-relaxed italic"
+              style={{ caretColor: primaryColor }}
+              onFocus={(e) => e.currentTarget.style.borderColor = primaryColor}
+              onBlur={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'}
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Rating */}
             <div className="space-y-4">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1 flex items-center gap-2">
-                Intensity Level <Heart size={10} fill="#E91E63" className="text-[#E91E63]" />
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1 flex items-center gap-2">
+                Level {icon || <Heart size={10} fill={primaryColor} style={{ color: primaryColor }} />}
               </label>
               <div className="bg-white/5 border border-white/5 rounded-2xl p-4 inline-block">
-                <HeartRating value={draftRating} onChange={(r) => setDraft({ rating: r })} />
+                <HeartRating 
+                    value={draftRating} 
+                    onChange={(r) => setDraft({ rating: r })} 
+                    activeColor={primaryColor}
+                    icon={icon}
+                />
               </div>
             </div>
 
             {/* Image Upload */}
             <div className="space-y-4">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30 ml-1">Photo Memory (Optional)</label>
+              <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 ml-1">Photo Memory (Optional)</label>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -143,7 +159,7 @@ export function AddAppreciationForm({ userId, onAdd, isSubmitting }: AddApprecia
                       <button
                         type="button"
                         onClick={onRemoveImage}
-                        className="w-full flex items-center justify-center gap-2 bg-red-500/20 hover:bg-red-500 text-red-500 hover:text-white py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all backdrop-blur-md"
+                        className="w-full flex items-center justify-center gap-2 bg-red-500/20 hover:bg-red-500 text-red-500 hover:text-white py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all backdrop-blur-md"
                       >
                         <Trash2 size={14} />
                         Remove
@@ -159,23 +175,28 @@ export function AddAppreciationForm({ userId, onAdd, isSubmitting }: AddApprecia
             <motion.button
               onClick={handleSave}
               disabled={!draftContent.trim() || isSubmitting}
-              className="flex-1 w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-[1.01] active:scale-[0.99] shadow-xl shadow-rose-900/20 uppercase tracking-widest text-sm"
+              className="flex-1 w-full disabled:opacity-50 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-[1.01] active:scale-[0.99] shadow-xl uppercase tracking-widest text-sm"
+              style={{ 
+                  backgroundColor: primaryColor,
+                  boxShadow: `0 10px 30px ${primaryColor}4d`
+              }}
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
             >
               {isSubmitting ? <Sparkles size={20} className="animate-spin text-white/50" /> : <Check size={20} />}
-              {isSubmitting ? 'SAVING MEMORY...' : 'SAVE TO LEDGER'}
+              {isSubmitting ? 'SAVING...' : 'SAVE TO DASHBOARD'}
             </motion.button>
             
             <button 
               onClick={() => toggleAdding(false)} 
-              className="px-10 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-white font-black text-xs uppercase tracking-widest transition-all w-full sm:w-auto"
+              className="px-10 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-white font-bold text-xs uppercase tracking-widest transition-all w-full sm:w-auto"
             >
               Discard Draft
             </button>
           </div>
         </div>
       </div>
+
     </motion.div>
   );
 }

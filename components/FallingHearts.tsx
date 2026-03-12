@@ -14,7 +14,12 @@ interface FallingHeartData {
   swayDistance: number;
 }
 
-export function FallingHearts() {
+interface FallingHeartsProps {
+  color?: string;
+  icon?: React.ReactNode;
+}
+
+export function FallingHearts({ color = '#E91E63', icon }: FallingHeartsProps) {
   const [hearts, setHearts] = useState<FallingHeartData[]>([]);
 
   useEffect(() => {
@@ -51,11 +56,15 @@ export function FallingHearts() {
           className="absolute"
           style={{ left: `${heart.left}%` }}
         >
-          <Heart
-            size={heart.size}
-            className="text-[#E91E63]"
-            fill="currentColor"
-          />
+          {icon ? (
+            <div style={{ color, width: heart.size, height: heart.size }}>{icon}</div>
+          ) : (
+            <Heart
+              size={heart.size}
+              style={{ color }}
+              fill="currentColor"
+            />
+          )}
         </motion.div>
       ))}
     </div>
