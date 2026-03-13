@@ -46,9 +46,19 @@ export function LoginMode({
     try {
       // If a custom login action is provided, use it
       if (loginAction) {
-        const result = await loginAction(email1, secretKey);
+        const result = await (loginAction as any)(email1, secretKey);
         if (result.success && result.id) {
-          router.push(`/love/${result.id}`);
+          // Store key if returned (for organizations)
+          if (result.encryptionKey) {
+            sessionStorage.setItem(`key_${result.id}`, result.encryptionKey);
+          }
+
+          // Redirect to descriptive path if possible
+          if (result.orgSlug && result.staffSlug) {
+             router.push(`/love/${result.orgSlug}/${result.staffSlug}`);
+          } else {
+             router.push(`/love/${result.id}`);
+          }
           return;
         } else {
           setError(result.error || 'Login failed');

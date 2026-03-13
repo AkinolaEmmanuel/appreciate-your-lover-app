@@ -98,8 +98,8 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
         >
             <div className="bg-[#0a0a0a] border border-white/10 rounded-3XL p-8 md:p-10 shadow-2xl backdrop-blur-xl text-center">
                 <div className="flex justify-center mb-8">
-                    <div className="p-5 bg-rose-500/10 rounded-full animate-pulse">
-                        <Sparkles size={40} className="text-rose-500" />
+                    <div className="p-5 bg-[#e91e63]/10 rounded-full animate-pulse">
+                        <Sparkles size={40} className="text-[#e91e63]" />
                     </div>
                 </div>
                 
@@ -111,10 +111,10 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
                 </p>
 
                 <div className="bg-black/40 border border-white/5 rounded-2xl p-6 mb-6 relative group overflow-hidden">
-                    <div className="absolute inset-0 bg-rose-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="absolute inset-0 bg-[#e91e63]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                     <p 
                       id="secret-key-text"
-                      className="font-mono text-xl text-rose-500 break-all select-all leading-normal relative z-10"
+                      className="font-mono text-xl text-[#e91e63] break-all select-all leading-normal relative z-10"
                     >
                       {generatedKey}
                     </p>
@@ -130,7 +130,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
 
                 <button
                     onClick={handleContinue}
-                    className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-rose-900/20"
+                    className="w-full bg-[#e91e63] hover:bg-[#e91e63]/80 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-[#e91e63]/20"
                 >
                     I&apos;ve Saved It — Go to Login
                     <ArrowRight size={20} />
@@ -155,8 +155,8 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
     >
       <div className="bg-[#0a0a0a] border border-white/10 rounded-3xl p-8 md:p-10 shadow-2xl backdrop-blur-xl">
         <div className="flex flex-col items-center mb-10 text-center">
-          <div className="p-4 bg-rose-500/10 rounded-2xl mb-4">
-             <Heart size={32} className="text-rose-500" fill="currentColor" />
+          <div className="p-4 bg-[#e91e63]/10 rounded-2xl mb-4">
+             <Heart size={32} className="text-[#e91e63]" fill="currentColor" />
           </div>
           <h2 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Create Your Love Link</h2>
           <p className="text-sm text-white/50 mt-1 uppercase tracking-widest font-bold">One account for both of you 💕</p>
@@ -174,7 +174,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
                     value={formData.senderName}
                     onChange={(e) => setFormData({ ...formData, senderName: e.target.value })}
                     placeholder="Your name"
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-[#e91e63]-500 transition-all font-medium"
                     required
                   />
                 </div>
@@ -185,7 +185,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
                     value={formData.senderEmail}
                     onChange={(e) => setFormData({ ...formData, senderEmail: e.target.value })}
                     placeholder="Your email"
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-[#e91e63]-500 transition-all font-medium"
                     required
                   />
                 </div>
@@ -203,7 +203,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
                     value={formData.loverName}
                     onChange={(e) => setFormData({ ...formData, loverName: e.target.value })}
                     placeholder="Their name"
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-[#e91e63]-500 transition-all font-medium"
                     required
                   />
                 </div>
@@ -214,7 +214,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
                     value={formData.loverEmail}
                     onChange={(e) => setFormData({ ...formData, loverEmail: e.target.value })}
                     placeholder="Their email"
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-rose-500 transition-all font-medium"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white text-base focus:outline-none focus:border-[#e91e63]-500 transition-all font-medium"
                     required
                   />
                 </div>
@@ -222,7 +222,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
           </div>
 
           {error && (
-            <p className="text-rose-500 text-sm font-bold text-center bg-rose-500/10 py-3 rounded-xl border border-rose-500/20">
+            <p className="text-[#e91e63]-500 text-sm font-bold text-center bg-[#e91e63]-500/10 py-3 rounded-xl border border-[#e91e63]-500/20">
               {error}
             </p>
           )}
@@ -230,7 +230,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
           <motion.button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-rose-900/20 uppercase tracking-widest"
+            className="w-full bg-[#e91e63] hover:bg-[#e91e63]/80 disabled:opacity-50 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-xl shadow-[#e91e63]-900/20 uppercase tracking-widest"
             whileHover={{ scale: 1.01 }}
           >
             {isLoading ? (

@@ -25,7 +25,7 @@ interface DashboardState {
     setDraftImage: (file: File | null, preview: string | null) => void;
     resetDraft: () => void;
 
-    sendLoveNotes: (userId: string, mode: 'now' | 'valentine', loverEmail: string, loverName: string) => Promise<void>;
+    sendLoveNotes: (userId: string, mode: 'now' | 'valentine' | 'custom', loverEmail: string, loverName: string, customDate?: string) => Promise<void>;
     clearSendStatus: () => void;
 }
 
@@ -62,21 +62,27 @@ export const useDashboardStore = create<DashboardState>((set) => ({
         isAddingOpen: false
     }),
 
-    sendLoveNotes: async (userId, mode, loverEmail, loverName) => {
+    sendLoveNotes: async (userId, mode, loverEmail, loverName, customDate) => {
         set({ isSending: true, sendStatus: null });
 
         try {
             const result = mode === 'now'
                 ? await sendLoveNotesNow(userId)
-                : await scheduleLoveNotes(userId);
+                : await scheduleLoveNotes(userId, mode === 'valentine' ? 'valentine' : customDate);
 
             if (result.success) {
+                let message = `Love notes sent to ${loverEmail}! 💕`;
+                if (mode !== 'now') {
+                    const dateStr = mode === 'valentine'
+                        ? 'Valentine\'s Day'
+                        : new Date(customDate!).toLocaleDateString();
+                    message = `Scheduled for ${dateStr}! ${loverName} will receive them then 💝`;
+                }
+
                 set({
                     sendStatus: {
                         type: 'success',
-                        message: mode === 'now'
-                            ? `Love notes sent to ${loverEmail}! 💕`
-                            : `Scheduled for Valentine's Day! ${loverName} will receive them on Feb 14th 💝`
+                        message: message
                     }
                 });
             } else {

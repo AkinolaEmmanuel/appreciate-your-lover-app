@@ -158,15 +158,27 @@ export async function sendLoveNotesNow(userId: string): Promise<SendResult> {
 }
 
 /**
- * Schedule love notes to be sent on Valentine's Day
+ * Schedule love notes to be sent on a specific date
  */
-export async function scheduleLoveNotes(userId: string): Promise<SendResult> {
+export async function scheduleLoveNotes(userId: string, targetDate?: string): Promise<SendResult> {
     try {
-        const valentinesDate = '2026-02-14T08:00:00Z';
+        let finalDate = targetDate;
+
+        // If no date or "valentine" shorthand, calculate NEXT Valentine's
+        if (!targetDate || targetDate === 'valentine') {
+            const now = new Date();
+            let year = now.getFullYear();
+            const valentinesThisYear = new Date(`${year}-02-14T08:00:00Z`);
+
+            if (now > valentinesThisYear) {
+                year++;
+            }
+            finalDate = new Date(`${year}-02-14T08:00:00Z`).toISOString();
+        }
 
         const { error } = await supabaseAdmin
             .from('users')
-            .update({ scheduled_for: valentinesDate })
+            .update({ scheduled_for: finalDate })
             .eq('id', userId);
 
         if (error) {

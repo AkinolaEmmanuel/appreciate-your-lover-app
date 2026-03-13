@@ -7,6 +7,7 @@ import Link from 'next/link';
 interface Slide {
   id: string;
   title: string;
+  header: string;
   description: string;
   icon: React.ReactNode;
   color: string;

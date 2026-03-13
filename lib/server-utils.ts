@@ -15,6 +15,14 @@ const SALT = crypto.createHash('sha256').update(`${SERVER_MASTER_KEY}:keywrap:sa
 const MASTER_KEY_BUFFER = crypto.scryptSync(SERVER_MASTER_KEY, SALT, 32);
 
 /**
+ * Generates a random 256-bit key for client-side encryption.
+ */
+export function generateRandomKey(): string {
+    return crypto.randomBytes(32).toString('base64url');
+}
+
+
+/**
  * Encrypts a raw user key (string) using the Server Master Key.
  * @param data The sensitive key string to store.
  */

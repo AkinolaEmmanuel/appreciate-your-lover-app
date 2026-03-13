@@ -11,6 +11,7 @@ const SLIDES = [
   {
     id: 'lovers',
     title: 'For Lovers',
+    header: "Communicate Your Love to your Partner",
     description: 'Keep the spark alive with private, encrypted notes of appreciation and love.',
     image: '/images/lovers.webp',
     icon: <Heart size={18} />,
@@ -20,6 +21,7 @@ const SLIDES = [
   {
     id: 'organizations',
     title: 'For Organizations',
+    header: "Receive Appraisals for your staff and leaders",
     description: 'Boost employee morale and foster a culture of gratitude in your workplace.',
     image: '/images/organizations.webp',
     icon: <Users size={18} />,
@@ -29,6 +31,7 @@ const SLIDES = [
   {
     id: 'family',
     title: 'For Family',
+    header: "Appreciate your Family and Express your Love",
     description: 'Send meaningful appreciation messages and build a lasting catalogue of family love.',
     image: '/images/parents.webp',
     icon: <HomeIcon size={18} />,
@@ -38,6 +41,7 @@ const SLIDES = [
   {
     id: 'friends',
     title: 'For Friends',
+    header: "Share Appreciation with your Friends",
     description: 'Send meaningful tokens of gratitude and build a shared catalogue of joy.',
     image: '/images/friends.webp',
     icon: <Smile size={18} />,
@@ -47,6 +51,7 @@ const SLIDES = [
   {
     id: 'bereavement',
     title: 'For Bereavement',
+    header: "Send comfort and build tribute catalogues",
     description: 'Send comfort and build a lasting tribute catalogue for those we love.',
     image: '/images/bereavement_appreciation.webp',
     icon: <Flame size={18} />,
@@ -56,6 +61,7 @@ const SLIDES = [
   {
     id: 'personal',
     title: 'Personal',
+    header: "Build a catalogue of self-appreciation",
     description: 'Build a private catalogue of self-appreciation and personal milestones.',
     image: '/images/personal_appreciation.webp',
     icon: <User size={18} />,
