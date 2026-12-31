@@ -88,7 +88,7 @@ export default function LoversLanding() {
 
               {/* ── REGISTER VIEW ── */}
               {mode === 'register' && (
-                <RegisterMode onGoToLogin={() => setMode('login')} />
+                <RegisterMode />
               )}
 
               {/* ── LOGIN VIEW ── */}
@@ -103,7 +103,7 @@ export default function LoversLanding() {
           {/* Footer */}
           <footer className="p-8 text-center text-white/40">
             <p className="text-xs leading-relaxed mb-3 max-w-md mx-auto">
-              🔒 Your love notes are <strong className="text-white/60">end-to-end encrypted</strong>. Only you and your lover can read them.
+              🔒 Your love notes are <strong className="text-white/60">stored encrypted</strong> and open only for you and your lover.
             </p>
             <p className="text-xs">
               Made with 💕 by <a href="https://akinolaemmanuel.netlify.app" className="text-white hover:text-rose-500 font-semibold underline transition-colors">Emmanuel Akinola</a>

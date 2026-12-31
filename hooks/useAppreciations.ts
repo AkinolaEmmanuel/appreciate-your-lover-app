@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getAppreciations, createAppreciation, deleteAppreciation } from '@/app/actions/appreciations';
 import { Appreciation } from '@/lib/types';
 import { uploadImage } from '@/app/actions/uploadImage';
-import { encryptContent, decryptContent } from '@/lib/encryption';
+import { encryptContent, decryptContent, isEncrypted } from '@/lib/encryption';
 
 export function useAppreciations(userId: string, initialData: Appreciation[] = [], encryptionKey: string | null) {
     const queryClient = useQueryClient();
@@ -15,7 +15,7 @@ export function useAppreciations(userId: string, initialData: Appreciation[] = [
         return await Promise.all(apps.map(async (app) => {
             try {
                 // Check if content looks encrypted (simple heuristic or just try)
-                if (app.content.includes(':')) {
+                if (isEncrypted(app.content)) {
                     const decrypted = await decryptContent(app.content, key);
                     return { ...app, content: decrypted };
                 }

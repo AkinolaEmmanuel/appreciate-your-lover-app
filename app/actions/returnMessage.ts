@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { ReturnMessageSchema } from '@/lib/schemas';
 import { Appreciation, ActionResult } from '@/lib/types';
 import { emailService } from '@/lib/email';
-import { getUserById } from '@/lib/db-utils';
+import { canReadNotes, canReply, getAccess, isOwnImageUrl } from '@/lib/access';
 
 /**
  * Create a structured return appreciation from the receiver
@@ -29,6 +29,12 @@ export async function createReturnMessage(data: {
     const { content, rating, imageUrl } = validation.data;
 
     try {
+        const access = await getAccess(data.userId);
+        if (!access || !canReply(access)) {
+            return { success: false, error: 'You do not have access to reply here. Please sign in again.' };
+        }
+        if (!isOwnImageUrl(imageUrl, data.userId)) return { success: false, error: 'Invalid image.' };
+
         // Enforce max return messages limit (20) to prevent spam
         const { count, error: countError } = await supabaseAdmin
             .from('return_messages')
@@ -42,13 +48,6 @@ export async function createReturnMessage(data: {
 
         if (count !== null && count >= 20) {
             return { success: false, error: 'Maximum of 20 return messages reached.' };
-        }
-
-        // Get user data for email notifications
-        const user = await getUserById(data.userId);
-
-        if (!user) {
-            return { success: false, error: 'Could not find the love link.' };
         }
 
         // Insert into return_messages table
@@ -69,13 +68,14 @@ export async function createReturnMessage(data: {
             return { success: false, error: 'Failed to save your message.' };
         }
 
-        // Send notification email
-        await emailService.sendReturnMessageNotification({
-            to: user.sender_email,
-            loverName: user.lover_name,
-            content,
-            userId: data.userId,
-        });
+        if (access.kind === 'couple') {
+            await emailService.sendReturnMessageNotification({
+                to: access.couple.sender_email,
+                loverName: access.couple.lover_name,
+                content,
+                userId: data.userId,
+            });
+        }
 
         return { success: true, data: newMessage };
     } catch (error) {
@@ -89,6 +89,9 @@ export async function createReturnMessage(data: {
  */
 export async function getReturnMessages(userId: string): Promise<ActionResult<Appreciation[]>> {
     try {
+        const access = await getAccess(userId);
+        if (!access || !canReadNotes(access)) return { success: false, data: [] };
+
         const { data: messages, error } = await supabaseAdmin
             .from('return_messages')
             .select('*')

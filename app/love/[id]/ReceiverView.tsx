@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, Send, ChevronDown, ExternalLink, Sparkles, Lock, Key } from 'lucide-react';
+import { Heart, Send, ChevronDown, ExternalLink, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { User } from '@/lib/types';
+import { NoteParties } from '@/lib/types';
 import { Appreciation } from '@/lib/types';
 import { CATEGORY_INFO, Category } from '@/data/catalogue';
 import { useReceiverStore } from '@/store/receiverStore';
@@ -12,11 +12,13 @@ import { Confetti } from '@/components/ui/Confetti';
 import { FallingHearts } from '@/components/FallingHearts';
 import { ReturnMessageModal } from '@/components/modals/ReturnMessageModal';
 import { calculateStats } from '@/lib/utils';
+import { decryptContent, isEncrypted } from '@/lib/encryption';
 
 interface ReceiverViewProps {
-  user: User;
+  user: NoteParties;
   appreciations: Appreciation[];
-  hasKeyBlob: boolean;
+  encryptionKey: string | null;
+  canReply: boolean;
   // Theme props
   primaryColor?: string;
   themeName?: 'rose' | 'blue' | 'emerald';
@@ -29,7 +31,8 @@ interface ReceiverViewProps {
 export function ReceiverView({ 
   user, 
   appreciations, 
-  hasKeyBlob,
+  encryptionKey,
+  canReply,
   primaryColor = '#E91E63',
   themeName = 'rose',
   icon,
@@ -51,59 +54,22 @@ export function ReceiverView({
 
   const [decryptedAppreciations, setDecryptedAppreciations] = useState<Appreciation[]>([]);
   const [isUnlocking, setIsUnlocking] = useState(true);
-  const [isLocked, setIsLocked] = useState(true);
-  const [manualKeyInput, setManualKeyInput] = useState('');
-  const [unlockError, setUnlockError] = useState('');
 
   const { totalRating, avgRating } = calculateStats(decryptedAppreciations);
 
-  const attemptUnlock = async (key: string) => {
-       const { decryptContent } = await import('@/lib/encryption'); 
-       try {
-           const decrypted = await Promise.all(appreciations.map(async (app) => {
-               if (app.content.includes(':')) {
-                   try {
-                       const txt = await decryptContent(app.content, key);
-                       return { ...app, content: txt };
-                   } catch { return app; }
-               }
-               return app;
-           }));
-           setDecryptedAppreciations(decrypted);
-           setIsLocked(false);
-           setIsUnlocking(false);
-           sessionStorage.setItem(`key_${user.id}`, key);
-       } catch (e) {
-           console.error(e);
-           setUnlockError('Invalid Key');
-       }
-  };
-
   useEffect(() => {
-    if (!hasKeyBlob) {
-      setDecryptedAppreciations(appreciations);
-      setIsLocked(false);
+    let cancelled = false;
+    Promise.all(appreciations.map(async (app) =>
+      encryptionKey && isEncrypted(app.content)
+        ? { ...app, content: await decryptContent(app.content, encryptionKey) }
+        : app
+    )).then((decrypted) => {
+      if (cancelled) return;
+      setDecryptedAppreciations(decrypted);
       setIsUnlocking(false);
-      return;
-    }
-
-    const storedKey = typeof window !== 'undefined'
-      ? sessionStorage.getItem(`key_${user.id}`)
-      : null;
-
-    if (storedKey) {
-      attemptUnlock(storedKey);
-    } else {
-       setIsLocked(true);
-       setIsUnlocking(false);
-    }
-  }, [appreciations]);
-
-  const handleManualUnlock = (e: React.FormEvent) => {
-      e.preventDefault();
-      setUnlockError('');
-      attemptUnlock(manualKeyInput.trim());
-  };
+    });
+    return () => { cancelled = true; };
+  }, [appreciations, encryptionKey]);
 
   useEffect(() => {
     resetReceiverState();
@@ -158,42 +124,6 @@ export function ReceiverView({
          </div>
        </div>
      );
-  }
-
-  if (isLocked) {
-      return (
-        <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 font-montserrat">
-             <div className="max-w-md w-full bg-[#0a0a0a] border border-white/10 rounded-3xl p-10 shadow-2xl backdrop-blur-xl text-center">
-                 <div className="mb-8 flex justify-center">
-                     <div className={`p-5 rounded-2xl bg-${c}-500/10`}>
-                         <Lock size={32} className={`text-${c}-500`} />
-                     </div>
-                 </div>
-                 <h2 className="text-3xl font-bold text-white mb-2 tracking-tighter">Private Notes</h2>
-                 <p className="text-white/40 mb-8 text-sm font-medium leading-relaxed">
-                     To read what <span className="text-white font-bold">{user.sender_name}</span> wrote, please enter the secret key shared with you.
-                 </p>
-                 <form onSubmit={handleManualUnlock} className="space-y-4">
-                     <div className="relative">
-                        <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={18} />
-                        <input 
-                            type="text" 
-                            value={manualKeyInput}
-                            onChange={(e) => setManualKeyInput(e.target.value)}
-                            placeholder="Enter Secret Key"
-                            className={`w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white placeholder:text-white/20 focus:outline-none transition-all font-mono text-sm focus:border-${c}-500`}
-                            required
-                        />
-                     </div>
-                     {unlockError && <p className={`text-${c}-500 text-xs font-bold uppercase tracking-widest`}>{unlockError}</p>}
-                     <button type="submit" className={`w-full bg-${c}-600 hover:bg-${c}-700 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-${c}-900/20`}>
-                         Unlock My Notes
-                         <Sparkles size={18} />
-                     </button>
-                 </form>
-             </div>
-        </div>
-      );
   }
 
   return (
@@ -439,6 +369,7 @@ export function ReceiverView({
                 transition={{ delay: 0.8 }}
                 className="flex flex-col sm:flex-row items-center justify-center gap-6"
               >
+                {canReply && (
                 <motion.button
                   onClick={() => setShowReturnModal(true)}
                   className={`flex-1 w-full text-white font-bold py-5 px-10 rounded-2xl flex items-center justify-center gap-3 transition-all transform hover:scale-105 active:scale-95 shadow-xl uppercase tracking-widest text-sm bg-${c}-600 hover:bg-${c}-700 shadow-${c}-900/20`}
@@ -447,6 +378,7 @@ export function ReceiverView({
                   <Send size={20} />
                   Send Response
                 </motion.button>
+                )}
 
                 <Link
                   href="/"

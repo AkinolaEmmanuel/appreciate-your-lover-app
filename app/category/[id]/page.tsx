@@ -14,7 +14,7 @@ const CATEGORY_DATA = {
     icon: <Heart size={32} />,
     color: '#EC4899',
     features: [
-      { icon: <Shield size={20} />, text: 'End-to-End Encryption' },
+      { icon: <Shield size={20} />, text: 'Encrypted Notes' },
       { icon: <Heart size={20} />, text: 'Secret Key Unlocking' },
       { icon: <ArrowRight size={20} />, text: 'Valentine Transition' }
     ]

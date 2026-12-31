@@ -47,6 +47,13 @@ export async function encryptContent(content: string, keyString: string): Promis
 }
 
 /**
+ * Whether text has the "iv:ciphertext" shape, as opposed to a plain note containing a colon
+ */
+export function isEncrypted(content: string): boolean {
+    return /^[\w-]{16}:[\w-]{22,}$/.test(content);
+}
+
+/**
  * Decrypts an "iv:ciphertext" string
  */
 export async function decryptContent(encryptedContent: string, keyString: string): Promise<string> {

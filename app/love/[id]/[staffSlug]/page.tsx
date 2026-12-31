@@ -1,10 +1,14 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import { getUserBySlugs } from '@/lib/db-utils';
+import { Users } from 'lucide-react';
+import { getStaffAccessBySlugs } from '@/lib/access';
 import { getAppreciations } from '@/app/actions/appreciations';
-import { DashboardClient } from '../DashboardClient';
+import { NoticeScreen } from '@/components/auth/NoticeScreen';
+import { SignInForm } from '@/components/auth/SignInForm';
 import { ReceiverView } from '../ReceiverView';
-import { Building2, Users } from 'lucide-react';
+import { ContributeView } from './ContributeView';
+
+const BLUE = '#3B82F6';
 
 export const metadata: Metadata = {
   robots: {
@@ -15,49 +19,72 @@ export const metadata: Metadata = {
 
 interface PageProps {
   params: Promise<{ id: string; staffSlug: string }>;
-  searchParams: Promise<{ view?: string }>;
 }
 
-export default async function OrgStaffDashboard({ params, searchParams }: PageProps) {
+export default async function OrgStaffPage({ params }: PageProps) {
+  // id here is the org slug
   const { id: orgSlug, staffSlug } = await params;
-  const { view } = await searchParams;
 
-  // Verify staff exists in this org (id here is the org slug)
-  const user = await getUserBySlugs(orgSlug, staffSlug);
-  
-  if (!user) {
-    notFound();
-  }
+  const access = await getStaffAccessBySlugs(orgSlug, staffSlug);
+  if (!access) notFound();
 
-  // Fetch initial appreciations using the UUID of the staff member
-  const { data: appreciations } = await getAppreciations(user.id);
+  const { staff, isStaffMember, isRevealed, isClosed } = access;
 
-  // If view mode is 'receive', show ReceiverView with organization theme
-  if (view === 'wrapped' || view === 'receive') {
+  // Colleagues can write a note, but never see the ones already there
+  if (!isStaffMember) {
+    const path = `/love/${orgSlug}/${staffSlug}`;
+    if (isClosed) {
+      return (
+        <NoticeScreen
+          color={BLUE}
+          title="Notes Are Closed"
+          message={`${staff.organizations.name} is no longer accepting notes for ${staff.name}. If you're ${staff.name}, sign in to read yours.`}
+        >
+          <SignInForm area="organizations" color={BLUE} next={path} />
+        </NoticeScreen>
+      );
+    }
     return (
-      <ReceiverView 
-        user={user} 
-        appreciations={appreciations || []} 
-        hasKeyBlob={!!user.key_blob}
-        primaryColor="#3B82F6"
-        themeName="blue"
-        icon={<Users size={160} fill="#3B82F6" className="text-blue-500 blur-[1px]" />}
-        titlePrefix="OFFICE GRATITUDE"
-        finalMessage="YOU'RE APPRECIATED!"
-        finalSubtitle={`${user.sender_name} and your colleagues shared ${appreciations?.length || 0} notes of gratitude.`}
+      <ContributeView
+        staffId={staff.id}
+        staffName={staff.name}
+        orgName={staff.organizations.name}
+        path={path}
       />
     );
   }
 
-  // Otherwise show Dashboard (adding mode)
+  if (!isRevealed) {
+    const { access_type, reveal_date } = staff.organizations;
+    return (
+      <NoticeScreen
+        color={BLUE}
+        title="Not Revealed Yet"
+        message={access_type === 'scheduled' && reveal_date
+          ? `Your notes will be revealed on ${new Date(reveal_date).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })}.`
+          : 'Your workspace administrator has not revealed these notes yet.'}
+      />
+    );
+  }
+
+  const result = await getAppreciations(staff.id);
+  if (!result.success) {
+    return <NoticeScreen color={BLUE} title="Notes Unavailable" message="We couldn't load your notes. Please refresh to try again." />;
+  }
+  const appreciations = result.data ?? [];
+
   return (
-    <DashboardClient 
-      user={user} 
-      initialAppreciations={appreciations || []} 
-      hasKeyBlob={!!user.key_blob}
-      primaryColor="#3B82F6"
+    <ReceiverView
+      user={{ id: staff.id, sender_name: 'Colleagues', lover_name: staff.name }}
+      appreciations={appreciations}
+      encryptionKey={null}
+      canReply={false}
+      primaryColor={BLUE}
       themeName="blue"
-      icon={<Building2 size={24} fill="#3B82F6" className="text-blue-500" />}
+      icon={<Users size={160} fill={BLUE} className="text-blue-500 blur-[1px]" />}
+      titlePrefix="OFFICE GRATITUDE"
+      finalMessage="YOU'RE APPRECIATED!"
+      finalSubtitle={`Your colleagues shared ${appreciations.length} notes of gratitude.`}
     />
   );
 }

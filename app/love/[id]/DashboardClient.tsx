@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { signOut } from '@/app/actions/auth';
+import { cancelSchedule } from '@/app/actions/sendLoveNotes';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Heart, Send, Sparkles, Plus, Clock, Check,
   Copy, LogOut, Lightbulb, AlertCircle,
-  MessageCircleHeart, Calendar, ChevronLeft,
-  Key
+  MessageCircleHeart, Calendar
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { User } from '@/lib/types';
+import { NoteParties, User } from '@/lib/types';
 import { Appreciation } from '@/lib/types';
 import { AppreciationIdea } from '@/data/catalogue';
 import { useDashboardStore } from '@/store/dashboardStore';
@@ -21,24 +21,33 @@ import { AddAppreciationForm } from '@/components/dashboard/AddAppreciationForm'
 import { AppreciationCard } from '@/components/dashboard/AppreciationCard';
 import { IdeasModal } from '@/components/modals/IdeasModal';
 import { calculateStats } from '@/lib/utils';
-import { decryptContent } from '@/lib/encryption';
+import { decryptContent, isEncrypted } from '@/lib/encryption';
 
 interface DashboardClientProps {
-  user: User;
+  user: NoteParties & Pick<User, 'lover_email'>;
   initialAppreciations: Appreciation[];
-  hasKeyBlob: boolean;
+  encryptionKey: string | null;
+  /** Link for the lover: lets them read and reply, not edit. */
+  shareLink: string;
+  /** When the notes are due to be sent, if scheduled. */
+  scheduledFor: string | null;
   // Theme props
   primaryColor?: string;
-  themeName?: 'rose' | 'blue' | 'emerald';
   icon?: React.ReactNode;
+}
+
+/** Formats a date for a datetime-local input, in the visitor's own timezone. */
+function toLocalInput(date: Date): string {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
 export function DashboardClient({ 
   user, 
   initialAppreciations, 
-  hasKeyBlob,
+  encryptionKey,
+  shareLink,
+  scheduledFor,
   primaryColor = '#E91E63',
-  themeName = 'rose',
   icon
 }: DashboardClientProps) {
   const {
@@ -54,69 +63,36 @@ export function DashboardClient({
   } = useDashboardStore();
 
   const { copied, copy } = useClipboard();
-  const [sendMode, setSendMode] = useState<'now' | 'valentine' | null>(null);
+  const [sendMode, setSendMode] = useState<'now' | 'schedule' | null>(null);
+  const [sendAt, setSendAt] = useState('');
+  const [isCancelling, setIsCancelling] = useState(false);
 
-  const [encryptionKey, setEncryptionKey] = useState<string | null>(null);
+  // Null until the initial notes are decrypted, so the list never shows ciphertext
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const [decryptedInitial, setDecryptedInitial] = useState<Appreciation[]>([]);
   const [isUnlocking, setIsUnlocking] = useState(true);
-  const [manualKeyInput, setManualKeyInput] = useState('');
-  const [unlockError, setUnlockError] = useState('');
 
   useEffect(() => {
-    if (!hasKeyBlob) {
-      setDecryptedInitial(initialAppreciations);
-      setEncryptionKey(null);
-      setIsUnlocking(false);
-      return;
-    }
-
-    const storedKey = typeof window !== 'undefined'
-      ? sessionStorage.getItem(`key_${user.id}`)
-      : null;
-
-    if (storedKey) {
-      attemptUnlock(storedKey);
-    } else {
-      setIsUnlocking(true);
-    }
-  }, [initialAppreciations]);
-
-  const attemptUnlock = async (key: string) => {
-    setUnlockError('');
-    try {
-      const decrypted = await Promise.all(initialAppreciations.map(async (app) => {
-          if (app.content.includes(':')) {
-              try {
-                  const txt = await decryptContent(app.content, key);
-                  return { ...app, content: txt };
-              } catch { 
-                  return app; 
-              }
-          }
-          return app;
-      }));
-      
+    let cancelled = false;
+    Promise.all(initialAppreciations.map(async (app) =>
+      encryptionKey && isEncrypted(app.content)
+        ? { ...app, content: await decryptContent(app.content, encryptionKey) }
+        : app
+    )).then((decrypted) => {
+      if (cancelled) return;
       setDecryptedInitial(decrypted);
-      setEncryptionKey(key);
+      setActiveKey(encryptionKey);
       setIsUnlocking(false);
-      sessionStorage.setItem(`key_${user.id}`, key);
-    } catch (e) {
-      console.error("Failed to decrypt", e);
-      setUnlockError('Invalid Key');
-    }
-  };
-
-  const handleManualUnlock = (e: React.FormEvent) => {
-      e.preventDefault();
-      attemptUnlock(manualKeyInput.trim());
-  };
+    });
+    return () => { cancelled = true; };
+  }, [initialAppreciations, encryptionKey]);
 
   const {
     appreciations,
     addAppreciation,
     removeAppreciation,
     isAdding
-  } = useAppreciations(user.id, decryptedInitial, encryptionKey);
+  } = useAppreciations(user.id, decryptedInitial, activeKey);
 
   const { returnMessages, isLoading: loadingReturnMessages } = useReturnMessages(user.id);
   
@@ -129,57 +105,61 @@ export function DashboardClient({
   };
 
   const copyLink = () => {
-    copy(`${window.location.origin}/love/${user.id}`);
-    toast.success('Link copied to clipboard! 📋');
+    copy(shareLink);
+    toast.success(`Private link for ${user.lover_name} copied! 📋`);
   };
 
-  const colorClasses: Record<string, string> = {
-    rose: 'rose',
-    blue: 'blue',
-    emerald: 'emerald'
-  };
-
-  const c = colorClasses[themeName] || 'rose';
-
-  if (isUnlocking && !encryptionKey) {
-      return (
-        <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 font-montserrat">
-             <div className="max-w-md w-full bg-[#0a0a0a] border border-white/10 rounded-3xl p-10 shadow-2xl backdrop-blur-xl text-center">
-                  <div className="mb-8 flex justify-center">
-                      <div className={`p-5 rounded-2xl bg-${c}-500/10`}>
-                          <LogOut size={32} className={`text-${c}-500 transform rotate-180`} />
-                      </div>
-                  </div>
-                  <h2 className="text-3xl font-bold text-white mb-2 tracking-tighter">Unlock Dashboard</h2>
-                  <p className="text-white/40 mb-8 text-sm font-medium leading-relaxed">
-                      Paste your secret key below to access your private notes.
-                  </p>
-                  <form onSubmit={handleManualUnlock} className="space-y-4">
-                      <div className="relative">
-                         <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={18} />
-                         <input 
-                             type="text" 
-                             value={manualKeyInput}
-                             onChange={(e) => setManualKeyInput(e.target.value)}
-                             placeholder="Your Secret Key"
-                             className={`w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-white placeholder:text-white/20 focus:outline-none transition-all font-mono text-sm focus:border-${c}-500`}
-                             required
-                         />
-                      </div>
-                      {unlockError && <p className={`text-${c}-500 text-xs font-bold uppercase tracking-widest`}>{unlockError}</p>}
-                      <button type="submit" className={`w-full text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl bg-${c}-600 hover:bg-${c}-700 shadow-${c}-900/20`}>
-                          Unlock Notes
-                          <Sparkles size={18} />
-                      </button>
-                  </form>
-             </div>
-        </div>
-      );
+  if (isUnlocking) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center font-montserrat">
+        <p className="text-white/60 font-bold">Unlocking your notes...</p>
+      </div>
+    );
   }
 
   const handleSend = () => {
     if (!sendMode) return;
-    sendLoveNotes(user.id, sendMode, user.lover_email, user.lover_name);
+    if (sendMode === 'now') {
+      sendLoveNotes(user.id, 'now', user.lover_email, user.lover_name);
+      return;
+    }
+    const date = new Date(sendAt);
+    if (Number.isNaN(date.getTime()) || date <= new Date()) {
+      toast.error('Please choose a time in the future.');
+      return;
+    }
+    sendLoveNotes(user.id, 'schedule', user.lover_email, user.lover_name, date.toISOString());
+  };
+
+  const openSchedule = () => {
+    setSendMode('schedule');
+    clearSendStatus();
+    if (!sendAt) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(9, 0, 0, 0);
+      setSendAt(toLocalInput(tomorrow));
+    }
+  };
+
+  const chooseValentines = () => {
+    const now = new Date();
+    const date = new Date(now.getFullYear(), 1, 14, 9);
+    if (date <= now) date.setFullYear(date.getFullYear() + 1);
+    setSendAt(toLocalInput(date));
+  };
+
+  const handleCancelSchedule = async () => {
+    setIsCancelling(true);
+    try {
+      const result = await cancelSchedule(user.id);
+      if (result.success) toast.success('Schedule cancelled');
+      else toast.error(result.error || 'Could not cancel the schedule');
+    } catch {
+      toast.error('Failed to connect. Please try again.');
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   return (
@@ -201,9 +181,11 @@ export function DashboardClient({
               {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} className="text-white/50" />}
               <span className={copied ? 'text-emerald-500' : 'text-white/70'}>{copied ? 'Copied' : 'Share'}</span>
             </button>
-            <Link href="/" className="p-2.5 bg-white/5 hover:bg-white/10 rounded-full transition-colors border border-white/10 group">
+            <form action={signOut}>
+              <button type="submit" aria-label="Sign out" title="Sign out" className="p-2.5 bg-white/5 hover:bg-white/10 rounded-full transition-colors border border-white/10 group">
                 <LogOut size={20} className="text-white/40 group-hover:text-white" />
-            </Link>
+              </button>
+            </form>
           </div>
         </div>
       </header>
@@ -270,15 +252,10 @@ export function DashboardClient({
                 userId={user.id}
                 onAdd={addAppreciation}
                 isSubmitting={isAdding}
+                onClose={() => toggleAdding(false)}
                 primaryColor={primaryColor}
                 icon={icon}
               />
-              <button 
-                onClick={() => toggleAdding(false)}
-                className="absolute top-6 right-6 p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors text-white/30 hover:text-white"
-              >
-                <ChevronLeft size={20} className="rotate-90" />
-              </button>
             </div>
           )}
         </AnimatePresence>
@@ -331,9 +308,20 @@ export function DashboardClient({
               Ready to reveal your appreciation? Send your collection now or schedule it for a special surprise delivery.
             </p>
 
+            {scheduledFor && (
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-6 p-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10">
+                <p className="text-sm font-medium">
+                  Scheduled for <strong>{new Date(scheduledFor).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })}</strong>
+                </p>
+                <button onClick={handleCancelSchedule} disabled={isCancelling} className="text-sm font-bold underline text-white/70 hover:text-white disabled:opacity-50">
+                  Cancel schedule
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10">
               <button
-                onClick={() => setSendMode('now')}
+                onClick={() => { setSendMode('now'); clearSendStatus(); }}
                 style={sendMode === 'now' ? { backgroundColor: primaryColor, borderColor: primaryColor, boxShadow: `0 10px 30px ${primaryColor}66` } : {}}
                 className={`flex flex-col items-center justify-center p-8 rounded-3xl border-2 transition-all gap-4 text-center ${sendMode === 'now' ? 'text-white' : 'bg-white/5 border-white/10 text-white/50 hover:border-white/20'}`}
               >
@@ -347,14 +335,14 @@ export function DashboardClient({
               </button>
               
               <button
-                onClick={() => setSendMode('valentine')}
-                className={`group relative flex flex-col items-center justify-center p-8 rounded-3xl border-2 transition-all gap-4 text-center overflow-hidden ${sendMode === 'valentine' ? 'bg-emerald-500 border-emerald-500 shadow-xl shadow-emerald-900/40 text-white' : 'bg-white/5 border-white/10 text-white/50 hover:border-emerald-500/30'}`}
+                onClick={openSchedule}
+                className={`group relative flex flex-col items-center justify-center p-8 rounded-3xl border-2 transition-all gap-4 text-center overflow-hidden ${sendMode === 'schedule' ? 'bg-emerald-500 border-emerald-500 shadow-xl shadow-emerald-900/40 text-white' : 'bg-white/5 border-white/10 text-white/50 hover:border-emerald-500/30'}`}
               >
-                <div className={`p-4 rounded-2xl ${sendMode === 'valentine' ? 'bg-white/20' : 'bg-white/5 group-hover:bg-white/10'}`}>
+                <div className={`p-4 rounded-2xl ${sendMode === 'schedule' ? 'bg-white/20' : 'bg-white/5 group-hover:bg-white/10'}`}>
                   <Calendar size={24} />
                 </div>
                 <div>
-                  <p className={`font-bold uppercase tracking-widest text-xs mb-1 ${sendMode === 'valentine' ? 'text-white/80' : 'text-white/30'}`}>Option 02</p>
+                  <p className={`font-bold uppercase tracking-widest text-xs mb-1 ${sendMode === 'schedule' ? 'text-white/80' : 'text-white/30'}`}>Option 02</p>
                   <p className="text-xl font-bold uppercase tracking-tight">Schedule</p>
                 </div>
                 <div className="absolute top-4 right-4 bg-amber-500/20 text-amber-500 text-[8px] font-bold px-2 py-1 rounded border border-amber-500/20 tracking-tighter">RECOMMENDED</div>
@@ -374,13 +362,31 @@ export function DashboardClient({
                       <div className="flex items-start gap-4 p-5 bg-white/5 rounded-2xl border border-white/5">
                          <AlertCircle size={20} className="text-amber-500 mt-0.5 shrink-0" />
                          <p className="text-sm text-white/70 leading-relaxed font-medium">
-                            {sendMode === 'valentine'
-                              ? `We'll personally deliver your notes to ${user.lover_email} on a scheduled date with a special digital reveal.`
+                            {sendMode === 'schedule'
+                              ? `We'll personally deliver your notes to ${user.lover_email} around the time you choose, usually within the hour.`
                               : `We'll send an email to ${user.lover_email} right now with a secure link to your private collection.`
                             }
                          </p>
                       </div>
                       
+                      {sendMode === 'schedule' && (
+                        <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+                          <label className="flex-1 space-y-2 text-sm text-white/60">
+                            Date and time
+                            <input
+                              type="datetime-local"
+                              value={sendAt}
+                              min={toLocalInput(new Date())}
+                              onChange={(e) => setSendAt(e.target.value)}
+                              className="w-full bg-white/5 border border-white/10 focus:border-emerald-500 rounded-xl py-3 px-4 text-white focus:outline-none [color-scheme:dark]"
+                            />
+                          </label>
+                          <button type="button" onClick={chooseValentines} className="py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-bold">
+                            Valentine&apos;s Day
+                          </button>
+                        </div>
+                      )}
+
                       <div className="flex flex-col sm:flex-row items-center gap-4">
                         <button
                           onClick={handleSend}
@@ -393,7 +399,7 @@ export function DashboardClient({
                           ) : (
                             <Check size={20} />
                           )}
-                          {isSending ? 'PROCESSING...' : `CONFIRM ${sendMode === 'valentine' ? 'SCHEDULE' : 'SEND'}`}
+                          {isSending ? 'PROCESSING...' : `CONFIRM ${sendMode === 'schedule' ? 'SCHEDULE' : 'SEND'}`}
                         </button>
                         <button onClick={() => { setSendMode(null); clearSendStatus(); }} className="px-10 py-5 bg-white/5 hover:bg-white/10 rounded-2xl text-white font-bold text-sm transition-all uppercase tracking-widest w-full sm:w-auto">
                           Cancel

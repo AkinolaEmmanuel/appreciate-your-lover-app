@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { sendLoveNotesNow } from '@/app/actions/sendLoveNotes';
-import { registerStaff } from '@/app/actions/organizations';
+import { deliverLoveNotes } from '@/lib/deliverLoveNotes';
+import { revealOrganization } from '@/lib/organizations';
 
 export async function GET(request: Request) {
-    // Basic security check: ensure it's triggered by Vercel or has a secret key
-    const authHeader = request.headers.get('authorization');
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    // Vercel sends CRON_SECRET as a bearer token. Refuse everyone if it isn't configured.
+    const secret = process.env.CRON_SECRET;
+    if (!secret) console.error('CRON_SECRET is not set: scheduled notes will not be sent.');
+    if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
         return new Response('Unauthorized', { status: 401 });
     }
 
@@ -21,26 +22,29 @@ export async function GET(request: Request) {
             .lt('scheduled_for', now)
             .eq('is_sent', false)
             .not('scheduled_for', 'is', null);
+        if (userError) throw userError;
 
         if (users && users.length > 0) {
             for (const user of users) {
-                const res = await sendLoveNotesNow(user.id);
+                const res = await deliverLoveNotes(user.id);
                 if (res.success) processedCount++;
             }
         }
 
-        // 2. Process Organizations (Scheduled Key Reveals)
-        // Note: Currently keys are revealed when staff logs in OR via the join flow.
-        // If we want to proactively EMAIL them on the reveal date, we check organizations.
+        // 2. Reveal workspaces whose date has arrived, and email their staff
         const { data: orgs, error: orgError } = await supabaseAdmin
             .from('organizations')
-            .select('id, name, access_type, reveal_date')
+            .select('id')
             .eq('access_type', 'scheduled')
-            .lt('reveal_date', now);
+            .lte('reveal_date', now);
+        if (orgError) throw orgError;
 
-        if (orgs && orgs.length > 0) {
-            // Logic to email staff members of these orgs who haven't received their keys yet
-            // This is a future enhancement if needed, as staff can now see keys on their dashboard after reveal_date
+        for (const org of orgs ?? []) {
+            const { revealed, emailed } = await revealOrganization(org.id, 'scheduled');
+            if (revealed && !emailed) {
+                // Notes stay readable because the date has passed; this retries the emails next run
+                await supabaseAdmin.from('organizations').update({ access_type: 'scheduled' }).eq('id', org.id);
+            }
         }
 
         return NextResponse.json({ 

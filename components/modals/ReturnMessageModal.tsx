@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, X, Sparkles, Check, Send, ImagePlus, Trash2 } from 'lucide-react';
-import { User } from '@/lib/types';
+import { NoteParties } from '@/lib/types';
 import { useReceiverStore } from '@/store/receiverStore';
 import { useReturnMessages } from '@/hooks/useReturnMessages';
 import { HeartRating } from '@/components/ui/HeartRating';
@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 interface ReturnMessageModalProps {
   isOpen: boolean;
   onClose: () => void;
-  user: User;
+  user: NoteParties;
   primaryColor?: string;
   icon?: React.ReactNode;
 }

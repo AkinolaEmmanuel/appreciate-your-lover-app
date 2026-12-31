@@ -4,7 +4,9 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { revalidatePath } from 'next/cache';
 import { AppreciationSchema } from '@/lib/schemas';
 import { Appreciation, ActionResult } from '@/lib/types';
-import { verifyUserExists } from '@/lib/db-utils';
+import { canAddNotes, canEditNotes, canReadNotes, getAccess, isOwnImageUrl } from '@/lib/access';
+
+const NO_ACCESS = 'You do not have access to these notes. Please sign in again.';
 
 /**
  * Create a new appreciation entry
@@ -29,12 +31,9 @@ export async function createAppreciation(data: {
     const { content, rating, category, imageUrl } = validation.data;
 
     try {
-        // Verify the user exists first
-        const userExists = await verifyUserExists(data.userId);
-
-        if (!userExists) {
-            return { success: false, error: 'Invalid love link.' };
-        }
+        const access = await getAccess(data.userId);
+        if (!access || !canAddNotes(access)) return { success: false, error: NO_ACCESS };
+        if (!isOwnImageUrl(imageUrl, data.userId)) return { success: false, error: 'Invalid image.' };
 
         // Enforce max appreciations limit (e.g., 50) to prevent spam
         const { count, error: countError } = await supabaseAdmin
@@ -70,7 +69,8 @@ export async function createAppreciation(data: {
 
         revalidatePath(`/love/${data.userId}`);
 
-        return { success: true, data: appreciation };
+        // Colleagues can leave notes for staff without being able to read them back
+        return { success: true, data: canReadNotes(access) ? appreciation : undefined };
     } catch (error) {
         console.error('Unexpected error creating appreciation:', error);
         return { success: false, error: 'An unexpected error occurred.' };
@@ -86,6 +86,9 @@ export async function getAppreciations(userId: string): Promise<ActionResult<App
     }
 
     try {
+        const access = await getAccess(userId);
+        if (!access || !canReadNotes(access)) return { success: false, error: NO_ACCESS };
+
         const { data: appreciations, error } = await supabaseAdmin
             .from('appreciations')
             .select('*')
@@ -126,11 +129,8 @@ export async function updateAppreciation(data: {
     if (data.category !== undefined) updates.category = data.category;
 
     try {
-        const userExists = await verifyUserExists(data.userId);
-
-        if (!userExists) {
-            return { success: false, error: 'Invalid love link.' };
-        }
+        const access = await getAccess(data.userId);
+        if (!access || !canEditNotes(access)) return { success: false, error: NO_ACCESS };
 
         const { data: appreciation, error } = await supabaseAdmin
             .from('appreciations')
@@ -166,11 +166,8 @@ export async function deleteAppreciation(data: {
     }
 
     try {
-        const userExists = await verifyUserExists(data.userId);
-
-        if (!userExists) {
-            return { success: false, error: 'Invalid love link.' };
-        }
+        const access = await getAccess(data.userId);
+        if (!access || !canEditNotes(access)) return { success: false, error: NO_ACCESS };
 
         const { error } = await supabaseAdmin
             .from('appreciations')

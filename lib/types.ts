@@ -12,6 +12,9 @@ export interface User {
     created_at: string;
 }
 
+/** The parts of a record that are safe to send to the browser. */
+export type NoteParties = Pick<User, 'id' | 'sender_name' | 'lover_name'>;
+
 export interface Appreciation {
     id: string;
     user_id: string;
@@ -28,10 +31,4 @@ export interface ActionResult<T = any> {
     success: boolean;
     data?: T;
     error?: string;
-}
-
-export interface RegisterResult extends ActionResult<User> {
-    coupleId?: string;
-    isNewUser?: boolean;
-    encryptionKey?: string;
 }

@@ -1,10 +1,16 @@
 'use server';
 
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { generateCoupleId } from '@/lib/generateCoupleId';
-
+import { z } from 'zod';
+import { allowSignInRequest } from '@/lib/rate-limit';
+import { SIGN_IN_TTL, signToken } from '@/lib/session';
 import { slugify } from '@/lib/utils';
-import { wrapUserKey, unwrapUserKey, generateRandomKey } from '@/lib/server-utils';
+import { wrapUserKey, generateRandomKey } from '@/lib/server-utils';
+
+const Email = z.string().trim().toLowerCase().max(254).pipe(z.email('Please enter a valid email'));
+const Name = z.string().trim().min(1, 'Name is required').max(100, 'Names must be under 100 characters');
+const OrgSchema = z.object({ orgName: Name, adminName: Name, adminEmail: Email });
+const StaffSchema = z.object({ name: Name, email: Email });
 
 export interface OrgRegisterData {
     orgName: string;
@@ -19,7 +25,6 @@ export interface RegisterStaffResult {
     success: boolean;
     staffId?: string;
     staffSlug?: string;
-    encryptionKey?: string;
     accessType?: 'immediate' | 'scheduled' | 'hidden';
     revealDate?: string;
     error?: string;
@@ -27,9 +32,6 @@ export interface RegisterStaffResult {
 
 export interface OrgRegisterResult {
     success: boolean;
-    orgId?: string;
-    orgSlug?: string;
-    encryptionKey?: string;
     error?: string;
 }
 
@@ -37,13 +39,17 @@ export interface OrgRegisterResult {
  * Registers a new organization.
  */
 export async function registerOrganization(data: OrgRegisterData): Promise<OrgRegisterResult> {
-    if (!data.orgName || !data.adminName || !data.adminEmail) {
-        return { success: false, error: 'All fields are required' };
+    const parsed = OrgSchema.safeParse(data);
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+    const { orgName, adminName, adminEmail } = parsed.data;
+
+    const slug = slugify(orgName);
+    if (!slug) return { success: false, error: 'Organization name needs at least one letter or number.' };
+    if (!await allowSignInRequest(adminEmail)) {
+        return { success: false, error: 'Too many attempts. Please wait a few minutes and try again.' };
     }
 
-    const slug = slugify(data.orgName);
-    const rawKey = generateRandomKey();
-    const wrappedKey = wrapUserKey(rawKey);
+    const wrappedKey = wrapUserKey(generateRandomKey());
 
     try {
         const id = crypto.randomUUID();
@@ -51,10 +57,10 @@ export async function registerOrganization(data: OrgRegisterData): Promise<OrgRe
             .from('organizations')
             .insert({
                 id,
-                name: data.orgName.trim(),
+                name: orgName,
                 slug: slug,
-                admin_name: data.adminName.trim(),
-                admin_email: data.adminEmail.toLowerCase().trim(),
+                admin_name: adminName,
+                admin_email: adminEmail,
                 deadline: data.deadline || null,
                 access_type: data.accessType || 'immediate',
                 reveal_date: data.revealDate || null,
@@ -73,22 +79,17 @@ export async function registerOrganization(data: OrgRegisterData): Promise<OrgRe
         try {
             const { emailService } = await import('@/lib/email');
             await emailService.sendAdminWelcomeEmail({
-                to: data.adminEmail.toLowerCase().trim(),
-                adminName: data.adminName,
-                orgName: data.orgName,
-                decryptedKey: rawKey,
-                orgSlug: org.slug
+                to: adminEmail,
+                adminName,
+                orgName,
+                orgId: org.id,
+                token: signToken('signin', { email: adminEmail, area: 'organizations', next: `/manage/${org.slug}` }, SIGN_IN_TTL)
             });
         } catch (emailErr) {
             console.error('Failed to send admin welcome email:', emailErr);
         }
 
-        return {
-            success: true,
-            orgId: org.id,
-            orgSlug: org.slug,
-            encryptionKey: rawKey
-        };
+        return { success: true };
     } catch (error) {
         console.error('Unexpected error:', error);
         return { success: false, error: 'An unexpected error occurred.' };
@@ -99,9 +100,10 @@ export async function registerOrganization(data: OrgRegisterData): Promise<OrgRe
  * Registers a new staff member for an organization.
  */
 export async function registerStaff(orgId: string, name: string, email: string): Promise<RegisterStaffResult> {
+    const parsed = StaffSchema.safeParse({ name, email });
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
     const personSlug = slugify(name);
-    const rawKey = generateRandomKey();
-    const wrappedKey = wrapUserKey(rawKey);
+    const wrappedKey = wrapUserKey(generateRandomKey());
 
     try {
         // Fetch org details for the email and access control
@@ -145,7 +147,6 @@ export async function registerStaff(orgId: string, name: string, email: string):
                     to: email.toLowerCase().trim(),
                     staffName: name.trim(),
                     orgName: org.name,
-                    decryptedKey: rawKey,
                     orgSlug: org.slug,
                     staffSlug: personSlug
                 });
@@ -167,7 +168,6 @@ export async function registerStaff(orgId: string, name: string, email: string):
             success: true,
             staffId: staff.id,
             staffSlug: staff.slug,
-            encryptionKey: isImmediate ? rawKey : undefined,
             accessType: org.access_type,
             revealDate: org.reveal_date
         };
@@ -178,43 +178,13 @@ export async function registerStaff(orgId: string, name: string, email: string):
 }
 
 /**
- * Login for staff members.
- */
-export async function loginStaff(email: string, key?: string) {
-    try {
-        const { data, error } = await supabaseAdmin
-            .from('organization_staff')
-            .select('*, organizations(slug)')
-            .eq('email', email.toLowerCase().trim())
-            .single();
-
-        if (error || !data) return { success: false, error: 'Staff member not found.' };
-
-        let encryptionKey: string | undefined;
-        if (data.key_blob) {
-            const unwrapped = unwrapUserKey(data.key_blob);
-            if (unwrapped) encryptionKey = unwrapped;
-        }
-
-        return { 
-            success: true, 
-            id: data.id,
-            orgSlug: (data as any).organizations.slug,
-            staffSlug: data.slug,
-            encryptionKey
-        };
-    } catch (err) {
-        return { success: false, error: 'Login failed.' };
-    }
-}
-/**
  * Fetches organization details by ID.
  */
 export async function getOrganization(orgId: string) {
     try {
         const { data, error } = await supabaseAdmin
             .from('organizations')
-            .select('*')
+            .select('id, name, slug')
             .eq('id', orgId)
             .single();
 

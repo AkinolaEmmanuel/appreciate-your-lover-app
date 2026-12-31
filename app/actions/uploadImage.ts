@@ -3,6 +3,14 @@
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { nanoid } from 'nanoid';
 import { ActionResult } from '@/lib/types';
+import { canAddNotes, canReply, getAccess } from '@/lib/access';
+
+const EXTENSIONS: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/gif': 'gif',
+    'image/webp': 'webp',
+};
 
 /**
  * Upload an image to Supabase Storage and return the public URL.
@@ -21,9 +29,14 @@ export async function uploadImage(formData: FormData): Promise<ActionResult<stri
             return { success: false, error: 'User ID is required' };
         }
 
+        const access = await getAccess(userId);
+        if (!access || !(canAddNotes(access) || canReply(access))) {
+            return { success: false, error: 'You do not have access to upload here. Please sign in again.' };
+        }
+
         // Validate file type
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-        if (!allowedTypes.includes(file.type)) {
+        const extension = EXTENSIONS[file.type];
+        if (!extension) {
             return { success: false, error: 'Only JPEG, PNG, GIF, and WebP images are allowed' };
         }
 
@@ -34,7 +47,6 @@ export async function uploadImage(formData: FormData): Promise<ActionResult<stri
         }
 
         // Generate a unique filename
-        const extension = file.name.split('.').pop() || 'jpg';
         const fileName = `${userId}/${nanoid()}.${extension}`;
 
         // Convert File to ArrayBuffer then to Uint8Array for Supabase

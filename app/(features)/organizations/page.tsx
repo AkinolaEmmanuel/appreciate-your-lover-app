@@ -8,7 +8,6 @@ import { FallingHearts } from '@/components/FallingHearts';
 import { WelcomeMode } from '@/components/onboarding/WelcomeMode';
 import { OrganizationRegisterMode } from '@/components/onboarding/OrganizationRegisterMode';
 import { LoginMode } from '@/components/onboarding/LoginMode';
-import { loginStaff } from '@/app/actions/organizations';
 import Link from 'next/link';
 
 type Mode = 'welcome' | 'register' | 'login';
@@ -88,7 +87,7 @@ export default function OrganizationsLanding() {
 
               {/* ── REGISTER VIEW ── */}
               {mode === 'register' && (
-                <OrganizationRegisterMode onGoToLogin={() => setMode('login')} />
+                <OrganizationRegisterMode />
               )}
 
               {/* ── LOGIN VIEW ── */}
@@ -101,7 +100,6 @@ export default function OrganizationsLanding() {
                   color="#3B82F6"
                   icon={<Building2 size={32} className="text-blue-500" />}
                   registerText="Register Organization"
-                  loginAction={loginStaff}
                 />
               )}
             </AnimatePresence>

@@ -7,11 +7,14 @@ import { useDashboardStore } from '@/store/dashboardStore';
 import { HeartRating } from '@/components/ui/HeartRating';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { ActionResult } from '@/lib/types';
+import { NOTE_MAX_LENGTH } from '@/lib/schemas';
 
 interface AddAppreciationFormProps {
   userId: string;
-  onAdd: (data: { content: string; rating: number; image?: File | null; userId: string }) => Promise<ActionResult>;
+  onAdd: (data: { content: string; rating: number; category?: string; image?: File | null; userId: string }) => Promise<ActionResult>;
   isSubmitting: boolean;
+  /** Shows a close button when provided. */
+  onClose?: () => void;
   primaryColor?: string;
   icon?: React.ReactNode;
 }
@@ -20,16 +23,16 @@ export function AddAppreciationForm({
   userId, 
   onAdd, 
   isSubmitting, 
+  onClose,
   primaryColor = '#E91E63',
   icon
 }: AddAppreciationFormProps) {
   const {
-    isAddingOpen,
     draftContent,
     draftRating,
+    draftCategory,
     draftImage,
     draftImagePreview,
-    toggleAdding,
     setDraft,
     setDraftImage,
     resetDraft
@@ -58,12 +61,13 @@ export function AddAppreciationForm({
             userId,
             content: draftContent,
             rating: draftRating,
+            category: draftCategory || undefined,
             image: draftImage
         });
         
         if (result?.success) {
           resetDraft();
-          toast.success('Love note saved! 💖');
+          toast.success('Note saved! 💖');
         } else {
           toast.error(result?.error || "Failed to add appreciation.");
         }
@@ -72,8 +76,6 @@ export function AddAppreciationForm({
         toast.error("An unexpected error occurred.");
     }
   };
-
-  if (!isAddingOpen) return null;
 
   return (
     <motion.div
@@ -92,12 +94,15 @@ export function AddAppreciationForm({
              </div>
              <h3 className="text-xl font-bold text-white tracking-tight">New Note</h3>
           </div>
-          <button 
-            onClick={() => toggleAdding(false)} 
-            className="p-2 hover:bg-white/5 rounded-full text-white/30 hover:text-white transition-colors"
-          >
-            <X size={20} />
-          </button>
+          {onClose && (
+            <button 
+              onClick={onClose} 
+              aria-label="Close"
+              className="p-2 hover:bg-white/5 rounded-full text-white/30 hover:text-white transition-colors"
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
 
         <div className="space-y-8">
@@ -107,12 +112,15 @@ export function AddAppreciationForm({
             <textarea
               value={draftContent}
               onChange={(e) => setDraft({ content: e.target.value })}
+              maxLength={NOTE_MAX_LENGTH}
+              aria-label="Your message"
               placeholder="I appreciate you because..."
               className="w-full bg-white/5 border border-white/10 rounded-2xl p-6 text-white text-lg placeholder:text-white/20 focus:outline-none transition-all min-h-[160px] resize-none font-medium leading-relaxed italic"
               style={{ caretColor: primaryColor }}
               onFocus={(e) => e.currentTarget.style.borderColor = primaryColor}
               onBlur={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'}
             />
+            <p className="text-xs text-white/40 text-right">{draftContent.length}/{NOTE_MAX_LENGTH}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -184,15 +192,15 @@ export function AddAppreciationForm({
               whileTap={{ scale: 0.99 }}
             >
               {isSubmitting ? <Sparkles size={20} className="animate-spin text-white/50" /> : <Check size={20} />}
-              {isSubmitting ? 'SAVING...' : 'SAVE TO DASHBOARD'}
+              {isSubmitting ? 'SAVING...' : 'SAVE NOTE'}
             </motion.button>
             
-            <button 
-              onClick={() => toggleAdding(false)} 
+            {onClose && (<button 
+              onClick={onClose} 
               className="px-10 py-4 bg-white/5 hover:bg-white/10 rounded-2xl text-white font-bold text-xs uppercase tracking-widest transition-all w-full sm:w-auto"
             >
               Discard Draft
-            </button>
+            </button>)}
           </div>
         </div>
       </div>

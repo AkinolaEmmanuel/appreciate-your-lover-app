@@ -2,14 +2,8 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, User, Mail, Sparkles, ArrowRight, Check, Copy } from 'lucide-react';
-import { registerOrRetrieveCouple } from '@/app/actions/register';
-import { generateEncryptionKey } from '@/lib/encryption';
-import { toast } from 'sonner';
-
-interface RegisterModeProps {
-  onGoToLogin?: () => void;
-}
+import { Heart, User, Mail, Sparkles, ArrowRight } from 'lucide-react';
+import { requestRegistration } from '@/app/actions/auth';
 
 interface FormData {
   senderName: string;
@@ -18,7 +12,7 @@ interface FormData {
   loverEmail: string;
 }
 
-export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
+export function RegisterMode() {
   const [formData, setFormData] = useState<FormData>({
     senderName: '',
     senderEmail: '',
@@ -29,10 +23,7 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
-  // Key Management State
-  const [showKeyModal, setShowKeyModal] = useState(false);
-  const [generatedKey, setGeneratedKey] = useState<string | null>(null);
-  const [keyCopied, setKeyCopied] = useState(false);
+  const [sent, setSent] = useState(false);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,21 +31,10 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
     setIsLoading(true);
 
     try {
-      const encryptionKey = await generateEncryptionKey();
-
-      const result = await registerOrRetrieveCouple({
-        ...formData,
-        encryptionKey,
-      });
-
-      if (result.success && result.coupleId) {
-        const keyToShow = result.encryptionKey || encryptionKey;
-        setGeneratedKey(keyToShow);
-        setShowKeyModal(true);
-      } else {
-        setError(result.error || 'Something went wrong');
-      }
-    } catch (err: any) {
+      const result = await requestRegistration(formData);
+      if (result.success) setSent(true);
+      else setError(result.error || 'Something went wrong');
+    } catch (err) {
       console.error(err);
       setError('Failed to connect. Please try again.');
     } finally {
@@ -62,86 +42,25 @@ export function RegisterMode({ onGoToLogin }: RegisterModeProps) {
     }
   };
 
-  const copyKey = async () => {
-    if (!generatedKey) return;
-    try {
-      await navigator.clipboard.writeText(generatedKey);
-      setKeyCopied(true);
-      toast.success('Secret key copied to clipboard!');
-    } catch {
-      const el = document.getElementById('secret-key-text');
-      if (el) {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const sel = window.getSelection();
-        sel?.removeAllRanges();
-        sel?.addRange(range);
-      }
-      toast.info('Please copy the highlighted key manually (Ctrl+C)');
-    }
-  };
-
-  const handleContinue = () => {
-    if (onGoToLogin) {
-      onGoToLogin();
-    }
-  };
-
-  // ── SECRET KEY SCREEN ──
-  if (showKeyModal && generatedKey) {
-      return (
-        <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-md"
-        >
-            <div className="bg-[#0a0a0a] border border-white/10 rounded-3XL p-8 md:p-10 shadow-2xl backdrop-blur-xl text-center">
-                <div className="flex justify-center mb-8">
-                    <div className="p-5 bg-[#e91e63]/10 rounded-full animate-pulse">
-                        <Sparkles size={40} className="text-[#e91e63]" />
-                    </div>
-                </div>
-                
-                <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Your Secret Key</h2>
-                <p className="text-sm text-white/50 leading-relaxed mb-8">
-                    Save this key somewhere safe. You&apos;ll need it every time you log in.
-                    <br />
-                    <strong className="text-white/80">Without it, your notes cannot be read.</strong>
-                </p>
-
-                <div className="bg-black/40 border border-white/5 rounded-2xl p-6 mb-6 relative group overflow-hidden">
-                    <div className="absolute inset-0 bg-[#e91e63]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <p 
-                      id="secret-key-text"
-                      className="font-mono text-xl text-[#e91e63] break-all select-all leading-normal relative z-10"
-                    >
-                      {generatedKey}
-                    </p>
-                </div>
-
-                <button 
-                    onClick={copyKey}
-                    className={`w-full py-4 rounded-2xl flex items-center justify-center gap-3 font-bold text-sm transition-all mb-8 ${keyCopied ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-500' : 'bg-white/5 border border-white/10 text-white hover:bg-white/10'}`}
-                >
-                    {keyCopied ? <Check size={18} /> : <Copy size={18} />}
-                    {keyCopied ? 'Copied to Clipboard!' : 'Copy Secret Key'}
-                </button>
-
-                <button
-                    onClick={handleContinue}
-                    className="w-full bg-[#e91e63] hover:bg-[#e91e63]/80 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 transition-all uppercase tracking-widest text-sm shadow-xl shadow-[#e91e63]/20"
-                >
-                    I&apos;ve Saved It — Go to Login
-                    <ArrowRight size={20} />
-                </button>
-
-                <p className="text-[10px] text-white/30 uppercase tracking-widest mt-6">
-                    Lost your key? You can recover it via email login anytime.
-                </p>
-            </div>
-        </motion.div>
-      );
+  if (sent) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="w-full max-w-md"
+      >
+        <div role="status" className="bg-[#0a0a0a] border border-white/10 rounded-3xl p-8 md:p-10 shadow-2xl text-center space-y-6">
+          <Mail size={40} className="text-[#e91e63] mx-auto" />
+          <h2 className="text-2xl md:text-3xl font-bold text-white">Confirm your email</h2>
+          <p className="text-sm text-white/50 leading-relaxed break-words">
+            We sent a link to <strong className="text-white">{formData.senderEmail}</strong>. Open it within 15 minutes to start writing.
+          </p>
+          <button onClick={() => setSent(false)} className="text-white/60 hover:text-white text-sm font-bold underline">
+            Wrong email? Go back
+          </button>
+        </div>
+      </motion.div>
+    );
   }
 
   return (
